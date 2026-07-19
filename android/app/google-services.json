@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1067036897542",
+    "project_id": "rashiom-6292a",
+    "storage_bucket": "rashiom-6292a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1067036897542:android:4bf6a90797d98bae9dae87",
+        "android_client_info": {
+          "package_name": "com.rashiom.dailyrashifal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCx9BruIQpbf0DOvbwgxz6-tb0fexlvnfo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

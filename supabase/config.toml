@@ -1,0 +1,13 @@
+project_id = "rpbioyifbsoumuwojxgp"
+
+[functions.astro-api]
+verify_jwt = false
+
+[functions.daily-push]
+verify_jwt = false
+
+[functions.analytics-track]
+verify_jwt = false
+
+[functions.analytics-dashboard]
+verify_jwt = false

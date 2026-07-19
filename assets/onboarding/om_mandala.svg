@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <defs><radialGradient id="g" cx="50%" cy="45%"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#12002F"/></radialGradient></defs>
+  <circle cx="160" cy="160" r="150" fill="none" stroke="#F59E0B" stroke-width="3"/>
+  <circle cx="160" cy="160" r="112" fill="url(#g)" stroke="#F59E0B" stroke-width="4"/>
+  <g stroke="#F59E0B" stroke-width="2" fill="none" opacity=".85">
+    <circle cx="160" cy="160" r="130"/>
+    <circle cx="160" cy="160" r="92"/>
+    <path d="M160 18v284M18 160h284M59 59l202 202M261 59L59 261"/>
+    <path d="M160 30l18 35 39-10-10 39 35 18-35 18 10 39-39-10-18 35-18-35-39 10 10-39-35-18 35-18-10-39 39 10z"/>
+  </g>
+  <text x="160" y="194" text-anchor="middle" font-size="104" font-family="serif" font-weight="700" fill="#FDE68A">ॐ</text>
+</svg>

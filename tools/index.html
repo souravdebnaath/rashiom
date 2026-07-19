@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RashiOm Notification & User Analytics</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #18212f;
+      --muted: #697386;
+      --line: #d9dee8;
+      --brand: #166d67;
+      --brand-2: #7a4f14;
+      --accent: #b53d55;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: 0 12px 28px rgba(20, 28, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    header {
+      background: #101820;
+      color: #fff;
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 720;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: #b8c2d0;
+      font-size: 13px;
+    }
+
+    main {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 18px auto 40px;
+    }
+
+    .live-strip {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--ok);
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.12);
+    }
+
+    .live-stats { display: flex; flex-wrap: wrap; gap: 18px; }
+    .live-value { font-size: 20px; font-weight: 780; }
+    .live-value.secondary { color: var(--brand); }
+    .live-label, .live-sync { color: var(--muted); font-size: 12px; }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .quick-ranges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button,
+    label.import {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    button.active {
+      border-color: var(--brand);
+      background: #e8f3f2;
+      color: var(--brand);
+    }
+
+    button.primary,
+    label.import {
+      border-color: #101820;
+      background: #101820;
+      color: #fff;
+    }
+
+    label span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 9px 10px;
+      min-height: 36px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    input[type="file"] { display: none; }
+
+    body.locked header,
+    body.locked main {
+      display: none;
+    }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #101820;
+    }
+
+    body:not(.locked) .login-screen {
+      display: none;
+    }
+
+    .login-box {
+      width: min(420px, 100%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.24);
+    }
+
+    .login-box h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .login-box p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .login-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .status-line {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0 12px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .kpis {
+      grid-template-columns: repeat(8, minmax(130px, 1fr));
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .metric .value {
+      margin-top: 7px;
+      font-size: 25px;
+      line-height: 1;
+      font-weight: 780;
+    }
+
+    .metric .sub {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .charts {
+      grid-template-columns: 1.25fr 1fr 1fr;
+    }
+
+    .wide-charts {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 750;
+    }
+
+    canvas {
+      width: 100%;
+      height: 260px;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 7px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child,
+    th:nth-child(2),
+    td:nth-child(2) {
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      background: #fafbfc;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .note {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .note p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 750;
+      background: #eef2f7;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1100px) {
+      .toolbar,
+      .filters,
+      .charts,
+      .wide-charts,
+      .note {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .kpis {
+        grid-template-columns: repeat(4, minmax(130px, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      main { width: min(100vw - 20px, 1440px); }
+      .toolbar,
+      .filters,
+      .charts,
+      .wide-charts,
+      .note {
+        grid-template-columns: 1fr;
+      }
+
+      .kpis {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .live-strip { grid-template-columns: auto 1fr; }
+      .live-sync { grid-column: 2; }
+    }
+  </style>
+</head>
+<body class="locked">
+  <section class="login-screen" aria-label="Analytics login">
+    <form class="login-box" id="loginForm">
+      <h1>RashiOm Analytics</h1>
+      <p>Enter your phone number and password to load live notification, user, and ad analytics.</p>
+      <label>
+        <span>Phone number</span>
+        <input id="loginPhone" type="tel" inputmode="numeric" autocomplete="tel" autofocus>
+      </label>
+      <label style="display:block;margin-top:10px">
+        <span>Password</span>
+        <input id="loginPassword" type="password" autocomplete="current-password">
+      </label>
+      <div class="login-actions">
+        <button class="primary" type="submit">Login</button>
+      </div>
+      <div class="status-line" id="loginStatus"></div>
+    </form>
+  </section>
+
+  <header>
+    <h1>RashiOm Analytics</h1>
+    <p>Notification CTR, sends, impressions, opens, users, countries, repeat users, and active time.</p>
+  </header>
+
+  <main>
+    <section class="live-strip" aria-live="polite">
+      <span class="live-dot" id="liveDot"></span>
+      <div>
+        <div class="live-stats">
+          <div class="live-value"><span id="liveUsers">0</span> online now</div>
+          <div class="live-value secondary"><span id="active30Users">0</span> active in 30 min</div>
+        </div>
+        <div class="live-label" id="liveWindow">Now uses the last 3 minutes of app heartbeat activity</div>
+      </div>
+      <div class="live-sync" id="liveSync">Waiting for live sync</div>
+    </section>
+
+    <section class="toolbar" aria-label="Date controls">
+      <div>
+        <label><span>Quick range</span></label>
+        <div class="quick-ranges" id="quickRanges"></div>
+      </div>
+      <label>
+        <span>Start date</span>
+        <input id="startDate" type="date">
+      </label>
+      <label>
+        <span>End date</span>
+        <input id="endDate" type="date">
+      </label>
+      <label class="import">
+        Import CSV/JSON
+        <input id="fileInput" type="file" accept=".csv,.json,application/json,text/csv">
+      </label>
+    </section>
+
+    <section class="filters" aria-label="Filters">
+      <label>
+        <span>Signed in phone</span>
+        <input id="dashboardPhone" type="tel" inputmode="numeric" readonly>
+      </label>
+      <label>
+        <span>Campaign</span>
+        <select id="campaignFilter"></select>
+      </label>
+      <label>
+        <span>Language</span>
+        <select id="languageFilter"></select>
+      </label>
+      <label>
+        <span>Country</span>
+        <select id="countryFilter"></select>
+      </label>
+      <label>
+        <span>Platform</span>
+        <select id="platformFilter"></select>
+      </label>
+      <label>
+        <span>Metric focus</span>
+        <select id="metricFocus">
+          <option value="opens">Opens</option>
+          <option value="impressions">Impressions</option>
+          <option value="sent">Sent</option>
+          <option value="users">Users</option>
+          <option value="repeatUsers">Repeat users</option>
+        </select>
+      </label>
+      <button class="primary" id="fetchActual">Fetch Actual</button>
+      <button id="autoRefresh">Auto refresh off</button>
+      <button id="logout">Logout</button>
+    </section>
+
+    <div class="tabs" aria-label="Sections">
+      <button class="active" data-tab="notifications">Notifications</button>
+      <button data-tab="users">User Analytics</button>
+    </div>
+
+    <section id="notificationsPanel">
+      <div class="grid kpis" id="notificationKpis"></div>
+      <div class="grid charts" style="margin-top:12px">
+        <article class="card">
+          <h2>Trend</h2>
+          <canvas id="trendChart"></canvas>
+        </article>
+        <article class="card">
+          <h2>Campaign CTR</h2>
+          <canvas id="campaignChart"></canvas>
+        </article>
+        <article class="card">
+          <h2>Language Opens</h2>
+          <canvas id="languageChart"></canvas>
+        </article>
+      </div>
+      <article class="card" style="margin-top:12px">
+        <h2>Notification Performance</h2>
+        <div class="table-wrap">
+          <table id="notificationTable"></table>
+        </div>
+      </article>
+    </section>
+
+    <section id="usersPanel" hidden>
+      <div class="grid kpis" id="userKpis"></div>
+      <div class="grid wide-charts" style="margin-top:12px">
+        <article class="card">
+          <h2>Daily Users</h2>
+          <canvas id="usersChart"></canvas>
+        </article>
+        <article class="card">
+          <h2>Repeat vs New Users</h2>
+          <canvas id="repeatChart"></canvas>
+        </article>
+      </div>
+      <div class="grid wide-charts" style="margin-top:12px">
+        <article class="card">
+          <h2>Country Mix</h2>
+          <canvas id="countryChart"></canvas>
+        </article>
+        <article class="card">
+          <h2>Most Active Time</h2>
+          <canvas id="hourChart"></canvas>
+        </article>
+      </div>
+      <article class="card" style="margin-top:12px">
+        <h2>User Analytics Breakdown</h2>
+        <div class="table-wrap">
+          <table id="userTable"></table>
+        </div>
+      </article>
+    </section>
+
+    <section class="note">
+      <article class="card">
+        <span class="badge">Data format</span>
+        <p>Click Fetch Actual to load Supabase analytics rows, or import CSV/JSON rows with these columns: date, campaign, language, country, platform, sent, delivered, impressions, opens, users, newUsers, repeatUsers, sessions, activeHour.</p>
+        <p>CTR is calculated as opens divided by impressions. Open rate is opens divided by delivered. Delivery rate is delivered divided by sent.</p>
+      </article>
+      <article class="card">
+        <span class="badge">Ads preload advice</span>
+        <p>Do not preload every ad in the splash screen. It can slow first launch, waste ad requests, increase no-fill or expired ads, and hurt UX. Better: initialize the SDK on splash, preload one likely next ad, then lazy-preload the next placement after the first screen is ready.</p>
+        <p>For native ads, keep a small cache per placement, refresh only after dispose/expiry, and use backoff on no-fill. For rewarded/interstitial, preload only when the next user action can reasonably show it.</p>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const today = new Date();
+    const iso = (date) => date.toISOString().slice(0, 10);
+    const daysAgo = (days) => {
+      const date = new Date(today);
+      date.setDate(date.getDate() - days);
+      return date;
+    };
+
+    let rows = [];
+    let activeTab = "notifications";
+    let autoRefreshTimer = null;
+    let liveRefreshTimer = null;
+    const dashboardApi = "https://rpbioyifbsoumuwojxgp.supabase.co/functions/v1/analytics-dashboard";
+
+    const fields = ["campaign", "language", "country", "platform"];
+    const quickRanges = [
+      ["today", "Today"],
+      ["yesterday", "Yesterday"],
+      ["7d", "7 days"],
+      ["30d", "Month"],
+      ["quarter", "Quarter"],
+      ["all", "All"]
+    ];
+
+    function number(value) {
+      return Number(value || 0);
+    }
+
+    function fmt(value) {
+      return Math.round(number(value)).toLocaleString("en-IN");
+    }
+
+    function pct(num, den) {
+      if (!den) return "0.0%";
+      return `${((num / den) * 100).toFixed(1)}%`;
+    }
+
+    function setRange(key) {
+      const end = new Date(today);
+      let start = new Date(today);
+      if (key === "yesterday") {
+        start = daysAgo(1);
+        end.setDate(end.getDate() - 1);
+      } else if (key === "7d") {
+        start = daysAgo(6);
+      } else if (key === "30d") {
+        start = daysAgo(29);
+      } else if (key === "quarter") {
+        start = daysAgo(89);
+      } else if (key === "all") {
+        start = new Date("2020-01-01T00:00:00");
+      }
+      document.querySelector("#startDate").value = iso(start);
+      document.querySelector("#endDate").value = iso(end);
+      if (sessionStorage.getItem("rashiomDashboardPassword")) {
+        fetchActualData().catch(showSyncError);
+      } else {
+        render();
+      }
+    }
+
+    function initControls() {
+      const savedPhone = localStorage.getItem("rashiomDashboardPhone");
+      document.querySelector("#loginPhone").value = savedPhone || "";
+      document.querySelector("#loginForm").addEventListener("submit", login);
+
+      const ranges = document.querySelector("#quickRanges");
+      ranges.innerHTML = quickRanges.map(([key, label]) => `<button data-range="${key}">${label}</button>`).join("");
+      ranges.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        ranges.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        setRange(button.dataset.range);
+      });
+
+      document.querySelectorAll(".tabs button").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeTab = button.dataset.tab;
+          document.querySelectorAll(".tabs button").forEach((item) => item.classList.toggle("active", item === button));
+          document.querySelector("#notificationsPanel").hidden = activeTab !== "notifications";
+          document.querySelector("#usersPanel").hidden = activeTab !== "users";
+          render();
+        });
+      });
+
+      [...fields, "metricFocus"].forEach((id) => {
+        document.querySelector(`#${id}Filter`)?.addEventListener("change", render);
+      });
+      document.querySelector("#metricFocus").addEventListener("change", render);
+      document.querySelector("#startDate").addEventListener("change", () => fetchActualData().catch(showSyncError));
+      document.querySelector("#endDate").addEventListener("change", () => fetchActualData().catch(showSyncError));
+      document.querySelector("#fetchActual").addEventListener("click", fetchActualData);
+      document.querySelector("#autoRefresh").addEventListener("click", toggleAutoRefresh);
+      document.querySelector("#logout").addEventListener("click", logout);
+      document.querySelector("#dashboardPhone").value = savedPhone || "";
+      document.querySelector("#fileInput").addEventListener("change", importFile);
+
+      refreshFilterOptions();
+      ranges.querySelector('[data-range="30d"]').classList.add("active");
+      setRange("30d");
+    }
+
+    function refreshFilterOptions() {
+      fields.forEach((field) => {
+        const select = document.querySelector(`#${field}Filter`);
+        const values = [...new Set(rows.map((row) => row[field]).filter(Boolean))].sort();
+        select.innerHTML = `<option value="">All</option>${values.map((value) => `<option value="${value}">${value}</option>`).join("")}`;
+      });
+    }
+
+    function filteredRows() {
+      const start = document.querySelector("#startDate").value;
+      const end = document.querySelector("#endDate").value;
+      return rows.filter((row) => {
+        if (start && row.date < start) return false;
+        if (end && row.date > end) return false;
+        return fields.every((field) => {
+          const value = document.querySelector(`#${field}Filter`).value;
+          return !value || row[field] === value;
+        });
+      });
+    }
+
+    function totals(data) {
+      return data.reduce((sum, row) => {
+        ["sent","delivered","impressions","opens","users","newUsers","repeatUsers","sessions"].forEach((field) => {
+          sum[field] = (sum[field] || 0) + number(row[field]);
+        });
+        return sum;
+      }, {});
+    }
+
+    function groupBy(data, key) {
+      return data.reduce((map, row) => {
+        const group = row[key] || "Unknown";
+        map[group] ||= [];
+        map[group].push(row);
+        return map;
+      }, {});
+    }
+
+    function groupSum(data, key, metric) {
+      return Object.entries(groupBy(data, key)).map(([label, items]) => ({
+        label,
+        value: items.reduce((sum, row) => sum + number(row[metric]), 0),
+        rows: items
+      })).sort((a, b) => b.value - a.value);
+    }
+
+    function render() {
+      const data = filteredRows();
+      const total = totals(data);
+      renderKpis(total);
+      renderNotificationTable(data);
+      renderUserTable(data);
+      drawLine("trendChart", groupSum(data, "date", document.querySelector("#metricFocus").value), "#166d67");
+      drawBars("campaignChart", Object.entries(groupBy(data, "campaign")).map(([label, items]) => {
+        const itemTotal = totals(items);
+        return { label, value: itemTotal.impressions ? (itemTotal.opens / itemTotal.impressions) * 100 : 0 };
+      }), "#b53d55", "%");
+      drawBars("languageChart", groupSum(data, "language", "opens"), "#7a4f14");
+      drawLine("usersChart", groupSum(data, "date", "users"), "#166d67");
+      drawStackedBars("repeatChart", data);
+      drawDonut("countryChart", groupSum(data, "country", "users"));
+      drawBars("hourChart", groupSum(data, "activeHour", "sessions").map((item) => ({ ...item, label: `${item.label}:00` })), "#b45309");
+    }
+
+    function renderKpis(total) {
+      const notificationKpis = [
+        ["Sent", fmt(total.sent), "All scheduled/topic sends"],
+        ["Delivered", fmt(total.delivered), `${pct(total.delivered, total.sent)} delivery rate`],
+        ["Impressions", fmt(total.impressions), `${pct(total.impressions, total.delivered)} impression rate`],
+        ["Opens", fmt(total.opens), `${pct(total.opens, total.delivered)} open rate`],
+        ["CTR", pct(total.opens, total.impressions), "opens / impressions"],
+        ["Users", fmt(total.users), "active users in range"],
+        ["Repeat", fmt(total.repeatUsers), `${pct(total.repeatUsers, total.users)} repeat share`],
+        ["Sessions", fmt(total.sessions), "app sessions"]
+      ];
+      document.querySelector("#notificationKpis").innerHTML = notificationKpis.map(kpiCard).join("");
+
+      const userKpis = [
+        ["Daily Users", fmt(total.users), "filtered period total"],
+        ["New Users", fmt(total.newUsers), `${pct(total.newUsers, total.users)} of users`],
+        ["Repeat Users", fmt(total.repeatUsers), `${pct(total.repeatUsers, total.users)} of users`],
+        ["Sessions", fmt(total.sessions), `${(total.sessions / Math.max(total.users, 1)).toFixed(2)} sessions/user`],
+        ["Opens", fmt(total.opens), "notification app opens"],
+        ["Open Rate", pct(total.opens, total.delivered), "opens / delivered"],
+        ["Impressions", fmt(total.impressions), "visible notifications"],
+        ["CTR", pct(total.opens, total.impressions), "opens / impressions"]
+      ];
+      document.querySelector("#userKpis").innerHTML = userKpis.map(kpiCard).join("");
+    }
+
+    function kpiCard([label, value, sub]) {
+      return `<article class="card metric"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></article>`;
+    }
+
+    function renderNotificationTable(data) {
+      const rowsByCampaign = Object.entries(groupBy(data, "campaign")).map(([campaign, items]) => {
+        const total = totals(items);
+        return [campaign, fmt(total.sent), fmt(total.delivered), fmt(total.impressions), fmt(total.opens), pct(total.delivered, total.sent), pct(total.impressions, total.delivered), pct(total.opens, total.delivered), pct(total.opens, total.impressions)];
+      });
+      table("#notificationTable", ["Campaign","Sent","Delivered","Impressions","Opens","Delivery","Impression","Open rate","CTR"], rowsByCampaign);
+    }
+
+    function renderUserTable(data) {
+      const rowsByCountry = Object.entries(groupBy(data, "country")).map(([country, items]) => {
+        const total = totals(items);
+        const topHour = groupSum(items, "activeHour", "sessions")[0]?.label ?? "-";
+        return [country, fmt(total.users), fmt(total.newUsers), fmt(total.repeatUsers), pct(total.repeatUsers, total.users), fmt(total.sessions), `${topHour}:00`, fmt(total.opens)];
+      });
+      table("#userTable", ["Country","Users","New","Repeat","Repeat share","Sessions","Top time","Opens"], rowsByCountry);
+    }
+
+    function table(selector, headers, data) {
+      document.querySelector(selector).innerHTML = `<thead><tr>${headers.map((header) => `<th>${header}</th>`).join("")}</tr></thead><tbody>${data.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    }
+
+    function canvas(id) {
+      const element = document.querySelector(`#${id}`);
+      const rect = element.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      element.width = Math.max(320, rect.width * ratio);
+      element.height = 260 * ratio;
+      const ctx = element.getContext("2d");
+      ctx.scale(ratio, ratio);
+      return { ctx, w: element.width / ratio, h: element.height / ratio };
+    }
+
+    function clear(ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#e6e9ef";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i += 1) {
+        const y = 24 + i * ((h - 58) / 4);
+        ctx.beginPath();
+        ctx.moveTo(34, y);
+        ctx.lineTo(w - 12, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawBars(id, items, color, suffix = "") {
+      const { ctx, w, h } = canvas(id);
+      clear(ctx, w, h);
+      const data = items.slice(0, 10);
+      const max = Math.max(...data.map((item) => item.value), 1);
+      const slot = (w - 54) / Math.max(data.length, 1);
+      data.forEach((item, index) => {
+        const barH = (h - 70) * (item.value / max);
+        const x = 38 + index * slot + 5;
+        const y = h - 35 - barH;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, Math.max(12, slot - 10), barH);
+        ctx.fillStyle = "#18212f";
+        ctx.font = "11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(String(item.label).slice(0, 9), x + Math.max(12, slot - 10) / 2, h - 14);
+        ctx.fillText(`${item.value.toFixed(suffix ? 1 : 0)}${suffix}`, x + Math.max(12, slot - 10) / 2, y - 6);
+      });
+    }
+
+    function drawLine(id, items, color) {
+      const { ctx, w, h } = canvas(id);
+      clear(ctx, w, h);
+      const data = items.sort((a, b) => String(a.label).localeCompare(String(b.label)));
+      const max = Math.max(...data.map((item) => item.value), 1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      data.forEach((item, index) => {
+        const x = 38 + index * ((w - 60) / Math.max(data.length - 1, 1));
+        const y = h - 35 - ((h - 70) * item.value / max);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      data.forEach((item, index) => {
+        const x = 38 + index * ((w - 60) / Math.max(data.length - 1, 1));
+        const y = h - 35 - ((h - 70) * item.value / max);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawStackedBars(id, data) {
+      const groups = Object.entries(groupBy(data, "date")).map(([label, items]) => ({ label, total: totals(items) })).sort((a, b) => a.label.localeCompare(b.label));
+      const { ctx, w, h } = canvas(id);
+      clear(ctx, w, h);
+      const max = Math.max(...groups.map((item) => item.total.users), 1);
+      const slot = (w - 54) / Math.max(groups.length, 1);
+      groups.forEach((item, index) => {
+        const x = 38 + index * slot + 5;
+        const width = Math.max(12, slot - 10);
+        const repeatH = (h - 70) * item.total.repeatUsers / max;
+        const newH = (h - 70) * item.total.newUsers / max;
+        ctx.fillStyle = "#166d67";
+        ctx.fillRect(x, h - 35 - repeatH, width, repeatH);
+        ctx.fillStyle = "#b53d55";
+        ctx.fillRect(x, h - 35 - repeatH - newH, width, newH);
+      });
+      ctx.fillStyle = "#166d67";
+      ctx.fillText("Repeat", 40, 20);
+      ctx.fillStyle = "#b53d55";
+      ctx.fillText("New", 105, 20);
+    }
+
+    function drawDonut(id, items) {
+      const { ctx, w, h } = canvas(id);
+      ctx.clearRect(0, 0, w, h);
+      const colors = ["#166d67", "#b53d55", "#7a4f14", "#2563eb", "#b45309", "#475569"];
+      const total = items.reduce((sum, item) => sum + item.value, 0) || 1;
+      let start = -Math.PI / 2;
+      items.slice(0, 6).forEach((item, index) => {
+        const end = start + Math.PI * 2 * (item.value / total);
+        ctx.fillStyle = colors[index % colors.length];
+        ctx.beginPath();
+        ctx.moveTo(w / 2, h / 2);
+        ctx.arc(w / 2, h / 2, 82, start, end);
+        ctx.closePath();
+        ctx.fill();
+        start = end;
+      });
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "12px system-ui";
+      items.slice(0, 6).forEach((item, index) => {
+        ctx.fillStyle = colors[index % colors.length];
+        ctx.fillRect(18, 18 + index * 22, 12, 12);
+        ctx.fillStyle = "#18212f";
+        ctx.fillText(`${item.label} ${pct(item.value, total)}`, 36, 28 + index * 22);
+      });
+    }
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines.shift().split(",").map((item) => item.trim());
+      return lines.map((line) => {
+        const cells = line.split(",").map((item) => item.trim());
+        return headers.reduce((row, header, index) => {
+          row[header] = ["sent","delivered","impressions","opens","users","newUsers","repeatUsers","sessions","activeHour"].includes(header) ? number(cells[index]) : cells[index];
+          return row;
+        }, {});
+      });
+    }
+
+    async function importFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      rows = file.name.endsWith(".json") ? JSON.parse(text) : parseCsv(text);
+      refreshFilterOptions();
+      setRange("all");
+    }
+
+    async function fetchActualData() {
+      const phone = sessionStorage.getItem("rashiomDashboardPhone") || "";
+      const password = sessionStorage.getItem("rashiomDashboardPassword") || "";
+      if (!phone || !password) throw new Error("Please login first.");
+      const start = document.querySelector("#startDate").value;
+      const end = document.querySelector("#endDate").value;
+      const url = new URL(dashboardApi);
+      if (start) url.searchParams.set("start", start);
+      if (end) url.searchParams.set("end", end);
+      const response = await fetch(url, {
+        headers: {
+          "x-rashiom-dashboard-phone": phone,
+          "x-rashiom-dashboard-password": password
+        }
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || `Analytics fetch failed: ${response.status}`);
+      }
+      rows = Array.isArray(payload.rows) ? payload.rows : [];
+      updateLive(payload.live);
+      refreshFilterOptions();
+      render();
+    }
+
+    async function fetchLiveData() {
+      const phone = sessionStorage.getItem("rashiomDashboardPhone") || "";
+      const password = sessionStorage.getItem("rashiomDashboardPassword") || "";
+      if (!phone || !password) return;
+      const url = new URL(dashboardApi);
+      url.searchParams.set("live", "1");
+      const response = await fetch(url, {
+        headers: {
+          "x-rashiom-dashboard-phone": phone,
+          "x-rashiom-dashboard-password": password
+        }
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Live sync failed");
+      updateLive(payload.live);
+    }
+
+    function updateLive(live) {
+      if (!live) return;
+      document.querySelector("#liveUsers").textContent = fmt(live.onlineNow ?? live.onlineUsers);
+      document.querySelector("#active30Users").textContent = fmt(live.activeLast30Minutes);
+      document.querySelector("#liveWindow").textContent = `Now: last ${live.nowWindowMinutes ?? 3} min heartbeat activity; recent: last ${live.historyWindowMinutes ?? 30} min`;
+      document.querySelector("#liveSync").textContent = `Synced ${new Date(live.syncedAt).toLocaleTimeString("en-IN")}`;
+      document.querySelector("#liveDot").style.background = "var(--ok)";
+    }
+
+    function showSyncError(error) {
+      document.querySelector("#liveSync").textContent = error?.message || "Sync failed";
+      document.querySelector("#liveDot").style.background = "var(--bad)";
+    }
+
+    async function login(event) {
+      event.preventDefault();
+      const phone = document.querySelector("#loginPhone").value.trim();
+      const password = document.querySelector("#loginPassword").value;
+      const status = document.querySelector("#loginStatus");
+      if (!phone || !password) {
+        status.textContent = "Phone number and password are required.";
+        return;
+      }
+      status.textContent = "Checking login...";
+      sessionStorage.setItem("rashiomDashboardPhone", phone);
+      sessionStorage.setItem("rashiomDashboardPassword", password);
+      document.querySelector("#dashboardPhone").value = phone;
+      try {
+        await fetchActualData();
+        localStorage.setItem("rashiomDashboardPhone", phone);
+        document.body.classList.remove("locked");
+        render();
+        startAutoRefresh();
+        status.textContent = "";
+      } catch (error) {
+        sessionStorage.removeItem("rashiomDashboardPhone");
+        sessionStorage.removeItem("rashiomDashboardPassword");
+        status.textContent = error.message || "Login failed.";
+      }
+    }
+
+    function logout() {
+      stopAutoRefresh();
+      sessionStorage.removeItem("rashiomDashboardPhone");
+      sessionStorage.removeItem("rashiomDashboardPassword");
+      document.querySelector("#loginPassword").value = "";
+      document.querySelector("#dashboardPhone").value = "";
+      rows = [];
+      render();
+      document.body.classList.add("locked");
+    }
+
+    function toggleAutoRefresh() {
+      if (autoRefreshTimer) {
+        stopAutoRefresh();
+        return;
+      }
+      startAutoRefresh();
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      document.querySelector("#autoRefresh").textContent = "Auto refresh on";
+      autoRefreshTimer = setInterval(() => {
+        fetchActualData().catch(showSyncError);
+      }, 60000);
+      liveRefreshTimer = setInterval(() => {
+        fetchLiveData().catch(showSyncError);
+      }, 15000);
+      fetchLiveData().catch(showSyncError);
+    }
+
+    function stopAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      if (liveRefreshTimer) clearInterval(liveRefreshTimer);
+      autoRefreshTimer = null;
+      liveRefreshTimer = null;
+      document.querySelector("#autoRefresh").textContent = "Auto refresh off";
+    }
+
+    window.addEventListener("resize", render);
+    initControls();
+  </script>
+</body>
+</html>
