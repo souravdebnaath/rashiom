@@ -5,6 +5,8 @@ import 'features/home/presentation/home_screen.dart';
 import 'features/horoscope/presentation/daily_horoscope_screen.dart';
 import 'features/horoscope/presentation/period_horoscope_screen.dart';
 import 'features/panchang/presentation/panchang_screen.dart';
+import 'features/kundli/presentation/kundli_screen.dart';
+import 'features/remedies/presentation/remedies_screen.dart';
 import 'features/matchmaking/presentation/matchmaking_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/notifications/presentation/notification_screen.dart';
@@ -51,6 +53,16 @@ GoRouter buildAppRouter({List<NavigatorObserver> observers = const []}) {
             path: '/matchmaking',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: MatchmakingScreen()),
+          ),
+          GoRoute(
+            path: '/kundli',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: KundliScreen()),
+          ),
+          GoRoute(
+            path: '/remedies',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: RemediesScreen()),
           ),
           GoRoute(
             path: '/calendar',

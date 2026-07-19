@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/rashiom_design.dart';
 import '../../home/presentation/widgets/rashiom_native_ad.dart';
 import '../../profile/data/models/user_profile.dart';
 import '../../profile/providers/profile_providers.dart';
@@ -20,71 +20,70 @@ class ProfileScreen extends ConsumerWidget {
     final language = profile.language;
 
     return Scaffold(
-      body: CosmicBackground(
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-            child: Column(
-              children: [
-                _Header(
-                  language: language,
-                  onEdit: () => _showEditProfileSheet(context, ref, profile),
-                ),
-                const SizedBox(height: 10),
-                _ProfileHero(profile: profile, language: language),
-                const SizedBox(height: 14),
-                const RashiOmNativeAd(height: 156),
-                const SizedBox(height: 18),
-                _MenuGroup(
-                  children: [
-                    _MenuRow(
-                      icon: Icons.cake_outlined,
-                      title: AppLocalizations.tr('Birth Details', language),
-                      value: _birthDetails(profile),
+      backgroundColor: rashiOmCream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          child: Column(
+            children: [
+              _Header(
+                language: language,
+                onEdit: () => _showEditProfileSheet(context, ref, profile),
+              ),
+              const SizedBox(height: 10),
+              _ProfileHero(profile: profile, language: language),
+              const SizedBox(height: 14),
+              const RashiOmNativeAd(height: 156),
+              const SizedBox(height: 18),
+              _MenuGroup(
+                children: [
+                  _MenuRow(
+                    icon: Icons.cake_outlined,
+                    title: AppLocalizations.tr('Birth Details', language),
+                    value: _birthDetails(profile),
+                  ),
+                  _MenuRow(
+                    icon: Icons.person_outline_rounded,
+                    title: AppLocalizations.tr('Gender', language),
+                    value: profile.gender,
+                  ),
+                  _MenuRow(
+                    icon: Icons.location_city_outlined,
+                    title: AppLocalizations.tr('Birth City', language),
+                    value: profile.placeOfBirth ?? '',
+                  ),
+                  _MenuRow(
+                    icon: Icons.language_rounded,
+                    title: AppLocalizations.tr('Language', language),
+                    value: AppLocalizations.languageName(profile.language),
+                    onTap: () => _showLanguageSheet(
+                      context,
+                      profile.language,
+                      notifier.updateLanguage,
                     ),
-                    _MenuRow(
-                      icon: Icons.person_outline_rounded,
-                      title: AppLocalizations.tr('Gender', language),
-                      value: profile.gender,
-                    ),
-                    _MenuRow(
-                      icon: Icons.location_city_outlined,
-                      title: AppLocalizations.tr('Birth City', language),
-                      value: profile.placeOfBirth ?? '',
-                    ),
-                    _MenuRow(
-                      icon: Icons.language_rounded,
-                      title: AppLocalizations.tr('Language', language),
-                      value: AppLocalizations.languageName(profile.language),
-                      onTap: () => _showLanguageSheet(
-                        context,
-                        profile.language,
-                        notifier.updateLanguage,
-                      ),
-                    ),
-                    _MenuRow(
-                      icon: Icons.privacy_tip_outlined,
-                      title: AppLocalizations.tr('Privacy', language),
-                      value: '',
-                      onTap: () => context.push('/privacy'),
-                    ),
-                    _MenuRow(
-                      icon: Icons.mail_outline_rounded,
-                      title: AppLocalizations.tr('Contact Us', language),
-                      value: '',
-                      onTap: () => _contactSupport(profile),
-                    ),
-                    _MenuRow(
-                      icon: Icons.logout_rounded,
-                      title: AppLocalizations.tr('Logout', language),
-                      value: '',
-                      danger: true,
-                      onTap: () => _confirmLogout(context, ref),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  _MenuRow(
+                    icon: Icons.privacy_tip_outlined,
+                    title: AppLocalizations.tr('Privacy', language),
+                    value: '',
+                    onTap: () => context.push('/privacy'),
+                  ),
+                  _MenuRow(
+                    icon: Icons.mail_outline_rounded,
+                    title: AppLocalizations.tr('Contact Us', language),
+                    value: '',
+                    onTap: () => _contactSupport(profile),
+                  ),
+                  _MenuRow(
+                    icon: Icons.logout_rounded,
+                    title: AppLocalizations.tr('Logout', language),
+                    value: '',
+                    danger: true,
+                    onTap: () => _confirmLogout(context, ref),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -434,27 +433,20 @@ class _Header extends StatelessWidget {
       children: [
         IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.onBackground,
-          ),
+          icon: const Icon(Icons.chevron_left_rounded, color: rashiOmInk),
         ),
         Expanded(
           child: Text(
             AppLocalizations.tr('Profile', language),
             textAlign: TextAlign.center,
             style: AppTextStyles.body(
-              color: AppColors.onBackground,
+              color: rashiOmInk,
             ).copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         IconButton(
           onPressed: onEdit,
-          icon: const Icon(
-            Icons.edit_square,
-            color: AppColors.onBackground,
-            size: 18,
-          ),
+          icon: const Icon(Icons.edit_square, color: rashiOmInk, size: 18),
         ),
       ],
     );
@@ -488,7 +480,7 @@ class _ProfileHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(profile.name, style: AppTextStyles.heading3()),
+        Text(profile.name, style: AppTextStyles.heading3(color: rashiOmInk)),
         const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -500,7 +492,7 @@ class _ProfileHero extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               AppLocalizations.zodiac(profile.zodiacSign.name, language),
-              style: AppTextStyles.bodySmall(color: AppColors.onSurface),
+              style: AppTextStyles.bodySmall(color: Colors.black87),
             ),
           ],
         ),
@@ -518,9 +510,9 @@ class _MenuGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
+        color: Colors.white.withValues(alpha: 0.58),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: rashiOmLine),
       ),
       child: Column(children: children),
     );

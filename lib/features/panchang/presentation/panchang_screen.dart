@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/rashiom_design.dart';
 import '../../calendar/data/models/festival.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../calendar/providers/calendar_providers.dart';
@@ -25,27 +25,21 @@ class PanchangScreen extends ConsumerWidget {
     final festivals = ref.watch(festivalsProvider);
     final monthOffset = ref.watch(_panchangMonthOffsetProvider);
     if (panchang == null) {
-      return Scaffold(
-        body: CosmicBackground(
-          child: SafeArea(
-            child: Center(
-              child: panchangAsync.hasError
-                  ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        AppLocalizations.tr(
-                          'Panchang data is not available right now',
-                          language,
-                        ),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.body(
-                          color: AppColors.onBackground,
-                        ),
-                      ),
-                    )
-                  : const CircularProgressIndicator(color: AppColors.gold),
-            ),
-          ),
+      return CreamScaffold(
+        child: Center(
+          child: panchangAsync.hasError
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    AppLocalizations.tr(
+                      'Panchang data is not available right now',
+                      language,
+                    ),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.body(color: rashiOmInk),
+                  ),
+                )
+              : const CircularProgressIndicator(color: AppColors.gold),
         ),
       );
     }
@@ -78,98 +72,234 @@ class PanchangScreen extends ConsumerWidget {
       if (!alreadyAdded) festivalList.add(festival);
     }
 
-    return Scaffold(
-      body: CosmicBackground(
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-            child: Column(
-              children: [
-                _Header(language: language),
-                const SizedBox(height: 10),
-                _MonthCalendar(
-                  date: displayMonth,
-                  festivals: monthFestivals,
-                  language: language,
-                  onPrevious: () {
-                    ref.read(_panchangMonthOffsetProvider.notifier).state--;
-                  },
-                  onNext: () {
-                    ref.read(_panchangMonthOffsetProvider.notifier).state++;
-                  },
-                  onFestivalTap: (festival) =>
-                      showFestivalDetails(context, festival, language),
-                ),
-                const SizedBox(height: 14),
-                const RashiOmNativeAd(height: 156),
-                const SizedBox(height: 14),
-                _FestivalList(festivals: festivalList, language: language),
-                const SizedBox(height: 14),
-                const RashiOmNativeAd(height: 156),
-                const SizedBox(height: 14),
-                _InfoGrid(panchang: panchang, language: language),
-                const SizedBox(height: 14),
-                const RashiOmNativeAd(height: 156),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _LargeTime(
-                        title: AppLocalizations.tr('Rahu Kaal', language),
-                        first: panchang.rahuKaal,
-                        second: panchang.rahuKaalEnd,
-                        icon: Icons.warning_amber_rounded,
-                        color: AppColors.rose,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _LargeTime(
-                        title: AppLocalizations.tr('Abhijit Muhurat', language),
-                        first: panchang.abhijitMuhurat,
-                        second: panchang.abhijitMuhuratEnd,
-                        icon: Icons.auto_awesome_rounded,
-                        color: AppColors.gold,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+    return CreamScaffold(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+        child: Column(
+          children: [
+            RashiOmTopBar(
+              onBack: () => Navigator.maybePop(context),
+              onShare: () {},
             ),
-          ),
+            const SizedBox(height: 8),
+            OrnateTitle(
+              title: AppLocalizations.tr('Panchang', language),
+              icon: Icons.calendar_month_rounded,
+            ),
+            const SizedBox(height: 18),
+            _PanchangDateHero(panchang: panchang, language: language),
+            const SizedBox(height: 14),
+            _PanchangRows(panchang: panchang, language: language),
+            const SizedBox(height: 14),
+            _MuhuratBanner(panchang: panchang, language: language),
+            const SizedBox(height: 14),
+            const RashiOmNativeAd(height: 156),
+            const SizedBox(height: 14),
+            _MonthCalendar(
+              date: displayMonth,
+              festivals: monthFestivals,
+              language: language,
+              onPrevious: () {
+                ref.read(_panchangMonthOffsetProvider.notifier).state--;
+              },
+              onNext: () {
+                ref.read(_panchangMonthOffsetProvider.notifier).state++;
+              },
+              onFestivalTap: (festival) =>
+                  showFestivalDetails(context, festival, language),
+            ),
+            const SizedBox(height: 14),
+            _FestivalList(festivals: festivalList, language: language),
+          ],
         ),
       ),
     );
   }
 }
 
-class _Header extends StatelessWidget {
+class _PanchangDateHero extends StatelessWidget {
+  final dynamic panchang;
   final String language;
 
-  const _Header({required this.language});
+  const _PanchangDateHero({required this.panchang, required this.language});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.onBackground,
+    return CreamCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatFullDate(panchang.date),
+                  style: const TextStyle(
+                    color: rashiOmInk,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${AppLocalizations.tr(panchang.paksha, language)}, ${AppLocalizations.tr(panchang.lunarMonth, language)}',
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: Text(
-            AppLocalizations.tr('Panchang', language),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body(
-              color: AppColors.onBackground,
-            ).copyWith(fontWeight: FontWeight.w800),
+          const Icon(
+            Icons.dark_mode_rounded,
+            color: Color(0xFF37425D),
+            size: 86,
           ),
-        ),
-        const SizedBox(width: 48),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PanchangRows extends StatelessWidget {
+  final dynamic panchang;
+  final String language;
+
+  const _PanchangRows({required this.panchang, required this.language});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [
+      (Icons.adjust_rounded, 'Tithi', panchang.tithi, panchang.tithiEndTime),
+      (
+        Icons.auto_awesome_rounded,
+        'Nakshatra',
+        panchang.nakshatra,
+        panchang.nakshatraEndTime,
+      ),
+      (Icons.spa_rounded, 'Yoga', panchang.yoga, panchang.yogaEndTime),
+      (Icons.grain_rounded, 'Karana', panchang.karana, panchang.karanaEndTime),
+      (Icons.wb_sunny_rounded, 'Sunrise', panchang.sunrise, ''),
+      (Icons.wb_twilight_rounded, 'Sunset', panchang.sunset, ''),
+      (
+        Icons.warning_amber_rounded,
+        'Rahu Kaal',
+        '${panchang.rahuKaal} - ${panchang.rahuKaalEnd}',
+        '',
+      ),
+      (
+        Icons.auto_awesome,
+        'Abhijit Muhurat',
+        '${panchang.abhijitMuhurat} - ${panchang.abhijitMuhuratEnd}',
+        '',
+      ),
+    ];
+    return CreamCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Row(
+                children: [
+                  Icon(
+                    rows[i].$1,
+                    color: i < 4 ? rashiOmInk : rashiOmGold,
+                    size: 27,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      AppLocalizations.tr(rows[i].$2, language),
+                      style: const TextStyle(
+                        color: rashiOmInk,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      rows[i].$4.toString().isEmpty
+                          ? AppLocalizations.tr(rows[i].$3.toString(), language)
+                          : '${AppLocalizations.tr(rows[i].$3.toString(), language)} (${AppLocalizations.tr('Till', language)} ${rows[i].$4})',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i != rows.length - 1)
+              const Divider(height: 1, color: rashiOmLine),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MuhuratBanner extends StatelessWidget {
+  final dynamic panchang;
+  final String language;
+
+  const _MuhuratBanner({required this.panchang, required this.language});
+
+  @override
+  Widget build(BuildContext context) {
+    return DarkAstroPanel(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.temple_hindu_rounded,
+            color: AppColors.gold,
+            size: 76,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  AppLocalizations.tr('Today Auspicious Time', language),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.heading3(color: AppColors.gold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${panchang.abhijitMuhurat} - ${panchang.abhijitMuhuratEnd}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.gold,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppLocalizations.tr(
+                    'This time is considered good for important work.',
+                    language,
+                  ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -389,11 +519,7 @@ class _CalendarCell extends StatelessWidget {
             Row(
               children: [
                 if (festival != null)
-                  FestivalGlyph(
-                    name: festival!.name,
-                    type: festival!.type,
-                    size: 18,
-                  )
+                  const _FestivalMark(size: 18)
                 else
                   const SizedBox(width: 18, height: 18),
                 const Spacer(),
@@ -474,12 +600,7 @@ class _FestivalList extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  FestivalGlyph(
-                    name: festivals[index].name,
-                    type: festivals[index].type,
-                    size: 58,
-                    framed: true,
-                  ),
+                  const _FestivalMark(size: 58, framed: true),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -520,193 +641,29 @@ class _FestivalList extends StatelessWidget {
   }
 }
 
-class _InfoGrid extends StatelessWidget {
-  final dynamic panchang;
-  final String language;
+class _FestivalMark extends StatelessWidget {
+  final double size;
+  final bool framed;
 
-  const _InfoGrid({required this.panchang, required this.language});
+  const _FestivalMark({required this.size, this.framed = false});
 
   @override
   Widget build(BuildContext context) {
-    final till = AppLocalizations.tr('Till', language);
-    final items = [
-      (
-        Icons.adjust_rounded,
-        AppLocalizations.tr('Tithi', language),
-        AppLocalizations.tr(panchang.tithi, language),
-        '$till ${panchang.tithiEndTime}',
-      ),
-      (
-        Icons.star_border_rounded,
-        AppLocalizations.tr('Nakshatra', language),
-        AppLocalizations.tr(panchang.nakshatra, language),
-        '$till ${panchang.nakshatraEndTime}',
-      ),
-      (
-        Icons.brightness_7_outlined,
-        AppLocalizations.tr('Yoga', language),
-        AppLocalizations.tr(panchang.yoga, language),
-        '$till ${panchang.yogaEndTime}',
-      ),
-      (
-        Icons.grain_rounded,
-        AppLocalizations.tr('Karana', language),
-        AppLocalizations.tr(panchang.karana, language),
-        '$till ${panchang.karanaEndTime}',
-      ),
-      (
-        Icons.wb_sunny_outlined,
-        AppLocalizations.tr('Sunrise', language),
-        panchang.sunrise,
-        '',
-      ),
-      (
-        Icons.wb_twilight_outlined,
-        AppLocalizations.tr('Sunset', language),
-        panchang.sunset,
-        '',
-      ),
-      (
-        Icons.self_improvement_rounded,
-        AppLocalizations.tr('Moonrise', language),
-        panchang.moonrise,
-        '',
-      ),
-      (
-        Icons.brightness_3_rounded,
-        AppLocalizations.tr('Moon Sign', language),
-        AppLocalizations.zodiac(panchang.moonSign, language),
-        '',
-      ),
-      (
-        Icons.wb_sunny_rounded,
-        AppLocalizations.tr('Sun Sign', language),
-        AppLocalizations.zodiac(panchang.sunSign, language),
-        '',
-      ),
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: items.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.42,
-      ),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return Container(
-          clipBehavior: Clip.hardEdge,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.surfaceLight.withValues(alpha: 0.88),
-                AppColors.purpleMid.withValues(alpha: 0.52),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.gold.withValues(alpha: 0.24)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                children: [
-                  Icon(item.$1, color: AppColors.gold, size: 17),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      item.$2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption(
-                        color: AppColors.gold,
-                      ).copyWith(fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                item.$3,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodySmall(
-                  color: AppColors.onBackground,
-                ).copyWith(fontWeight: FontWeight.w900, fontSize: 13),
-              ),
-              if (item.$4.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  item.$4,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(color: AppColors.subtitle),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
+    final icon = Icon(
+      Icons.auto_awesome_rounded,
+      color: rashiOmGold,
+      size: framed ? size * 0.52 : size,
     );
-  }
-}
-
-class _LargeTime extends StatelessWidget {
-  final String title;
-  final String first;
-  final String second;
-  final IconData icon;
-  final Color color;
-
-  const _LargeTime({
-    required this.title,
-    required this.first,
-    required this.second,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+    if (!framed) return icon;
     return Container(
-      height: 98,
-      padding: const EdgeInsets.all(12),
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.30)),
+        shape: BoxShape.circle,
+        color: rashiOmGold.withValues(alpha: 0.12),
+        border: Border.all(color: rashiOmGold.withValues(alpha: 0.28)),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(height: 3),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall(
-              color: AppColors.onBackground,
-            ).copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$first - $second',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall(color: AppColors.onBackground),
-          ),
-        ],
-      ),
+      child: icon,
     );
   }
 }

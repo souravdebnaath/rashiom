@@ -22,11 +22,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   int _currentIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith('/horoscope')) return 1;
-    if (location.startsWith('/matchmaking')) return 2;
     if (location.startsWith('/panchang') || location.startsWith('/calendar')) {
-      return 3;
+      return 2;
     }
-    if (location.startsWith('/profile')) return 4;
+    if (location.startsWith('/kundli')) return 3;
+    if (location.startsWith('/remedies')) return 4;
+    if (location.startsWith('/profile')) return 5;
     return 0;
   }
 
@@ -66,9 +67,9 @@ class _AppShellState extends ConsumerState<AppShell> {
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
             child: BottomNavigationBar(
               currentIndex: _currentIndex(context),
-              selectedFontSize: 9,
-              unselectedFontSize: 9,
-              iconSize: 21,
+              selectedFontSize: 8,
+              unselectedFontSize: 8,
+              iconSize: 20,
               onTap: (index) {
                 switch (index) {
                   case 0:
@@ -76,10 +77,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                   case 1:
                     context.go('/horoscope');
                   case 2:
-                    context.go('/matchmaking');
-                  case 3:
                     context.go('/panchang');
+                  case 3:
+                    context.go('/kundli');
                   case 4:
+                    context.go('/remedies');
+                  case 5:
                     context.go('/profile');
                 }
               },
@@ -95,17 +98,25 @@ class _AppShellState extends ConsumerState<AppShell> {
                   label: AppLocalizations.tr('Horoscope', language),
                 ),
                 BottomNavigationBarItem(
-                  icon: const Icon(Icons.favorite_rounded),
-                  activeIcon: const Icon(Icons.favorite_rounded, size: 25),
-                  label: AppLocalizations.tr('Match', language),
-                ),
-                BottomNavigationBarItem(
                   icon: const Icon(Icons.calendar_month_rounded),
                   activeIcon: const Icon(
                     Icons.calendar_month_rounded,
                     size: 25,
                   ),
                   label: AppLocalizations.tr('Panchang', language),
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.donut_large_rounded),
+                  activeIcon: const Icon(Icons.donut_large_rounded, size: 25),
+                  label: AppLocalizations.tr('Kundli', language),
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.self_improvement_rounded),
+                  activeIcon: const Icon(
+                    Icons.self_improvement_rounded,
+                    size: 25,
+                  ),
+                  label: AppLocalizations.tr('Remedies', language),
                 ),
                 BottomNavigationBarItem(
                   icon: const Icon(Icons.person_rounded),

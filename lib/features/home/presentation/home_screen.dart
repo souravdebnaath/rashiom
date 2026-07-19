@@ -5,7 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_decorations.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/rashiom_design.dart';
 import 'widgets/greeting_bar.dart';
 import 'widgets/daily_horoscope_card.dart';
 import 'widgets/rashiom_native_ad.dart';
@@ -20,29 +20,56 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      body: CosmicBackground(
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const GreetingBar(),
-                const DailyHoroscopeCard(),
-                const SizedBox(height: AppDecorations.cardGap),
-                const LuckySection(),
-                const SizedBox(height: AppDecorations.cardGap),
-                _panchangPreview(context, ref),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: RashiOmNativeAd.square(),
+      backgroundColor: rashiOmCream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF160035), Color(0xFF210047)],
                 ),
-                const SizedBox(height: AppDecorations.cardGap),
-                const FestivalBanner(),
-                const SizedBox(height: AppDecorations.cardGap + 20),
-              ],
+              ),
+              child: const Column(
+                children: [
+                  RashiOmTopBar(dark: true),
+                  GreetingBar(),
+                  SizedBox(height: 8),
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: rashiOmCream,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(top: 16, bottom: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const DailyHoroscopeCard(),
+                      const SizedBox(height: AppDecorations.cardGap),
+                      const LuckySection(),
+                      const SizedBox(height: AppDecorations.cardGap),
+                      _panchangPreview(context, ref),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: RashiOmNativeAd.square(),
+                      ),
+                      const SizedBox(height: AppDecorations.cardGap),
+                      const FestivalBanner(),
+                      const SizedBox(height: AppDecorations.cardGap + 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

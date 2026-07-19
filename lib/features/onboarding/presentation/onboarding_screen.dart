@@ -15,6 +15,7 @@ import '../../../core/services/free_astrology_api_service.dart';
 import '../../../core/services/app_review_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/rashiom_design.dart';
 import '../../horoscope/data/models/zodiac_sign.dart';
 import '../../horoscope/data/zodiac_signs.dart';
 import '../../horoscope/services/rashi_calculator.dart';
@@ -467,111 +468,119 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     int? pageIndex,
     Widget? topArt,
   }) {
-    return CosmicBackground(
-      dark: dark,
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-            final locationKeyboardOpen =
-                pageIndex == 7 && (keyboardOpen || _placeFocusNode.hasFocus);
-            return Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      28,
-                      locationKeyboardOpen ? 8 : (pageIndex == 2 ? 10 : 18),
-                      28,
-                      locationKeyboardOpen ? 16 : (keyboardOpen ? 96 : 18),
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight:
-                            constraints.maxHeight -
-                            (locationKeyboardOpen
-                                ? 24
-                                : (keyboardOpen ? 92 : 142)),
+    final lightScreen = pageIndex == 3;
+    return Container(
+      color: lightScreen ? rashiOmCream : null,
+      child: CosmicBackground(
+        dark: dark,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+              final locationKeyboardOpen =
+                  pageIndex == 7 && (keyboardOpen || _placeFocusNode.hasFocus);
+              return Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        28,
+                        locationKeyboardOpen ? 8 : (pageIndex == 2 ? 10 : 18),
+                        28,
+                        locationKeyboardOpen ? 16 : (keyboardOpen ? 96 : 18),
                       ),
-                      child: Column(
-                        children: [
-                          if (_page > 0)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: IconButton(
-                                onPressed: _previousPage,
-                                icon: Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: Colors.white,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight:
+                              constraints.maxHeight -
+                              (locationKeyboardOpen
+                                  ? 24
+                                  : (keyboardOpen ? 92 : 142)),
+                        ),
+                        child: Column(
+                          children: [
+                            if (_page > 0)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                  onPressed: _previousPage,
+                                  icon: Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    color: lightScreen
+                                        ? rashiOmInk
+                                        : Colors.white,
+                                  ),
+                                  tooltip: 'Back',
                                 ),
-                                tooltip: 'Back',
-                              ),
-                            )
-                          else
-                            const SizedBox(height: 48),
-                          ?topArt,
-                          SizedBox(height: locationKeyboardOpen ? 4 : 12),
-                          Text(
-                            _tr(title),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 26,
-                              height: 1.05,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'serif',
-                            ),
-                          ),
-                          if (!locationKeyboardOpen) ...[
-                            const SizedBox(height: 10),
+                              )
+                            else
+                              const SizedBox(height: 48),
+                            ?topArt,
+                            SizedBox(height: locationKeyboardOpen ? 4 : 12),
                             Text(
-                              _tr(subtitle),
+                              _tr(title),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.78),
-                                fontSize: 14,
-                                height: 1.35,
-                                fontWeight: FontWeight.w500,
+                                color: lightScreen ? rashiOmInk : Colors.white,
+                                fontSize: 26,
+                                height: 1.05,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'serif',
                               ),
                             ),
+                            if (!locationKeyboardOpen) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                _tr(subtitle),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: lightScreen
+                                      ? Colors.black.withValues(alpha: 0.62)
+                                      : Colors.white.withValues(alpha: 0.78),
+                                  fontSize: 14,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                            SizedBox(height: locationKeyboardOpen ? 14 : 28),
+                            child,
                           ],
-                          SizedBox(height: locationKeyboardOpen ? 14 : 28),
-                          child,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (showButton && !locationKeyboardOpen)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(28, 0, 28, 22),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ProgressDots(page: _page, total: _totalPages),
+                          const SizedBox(height: 12),
+                          _PrimaryButton(
+                            text: _tr(_buttonText),
+                            busy: _saving,
+                            onPressed: _next,
+                          ),
+                          if (_page == 9)
+                            TextButton(
+                              onPressed: _next,
+                              child: Text(
+                                _tr('Skip for now'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-                if (showButton && !locationKeyboardOpen)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 22),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _ProgressDots(page: _page, total: _totalPages),
-                        const SizedBox(height: 12),
-                        _PrimaryButton(
-                          text: _tr(_buttonText),
-                          busy: _saving,
-                          onPressed: _next,
-                        ),
-                        if (_page == 9)
-                          TextButton(
-                            onPressed: _next,
-                            child: Text(
-                              _tr('Skip for now'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -581,64 +590,119 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 700;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset('assets/splsh.png', fit: BoxFit.cover),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.08),
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.32),
+        return Container(
+          color: rashiOmCream,
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(26, 28, 26, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 60,
+                ),
+                child: Column(
+                  children: [
+                    RashiOmLogo(fontSize: compact ? 52 : 62),
+                    const SizedBox(height: 12),
+                    Text(
+                      'ज्योतिष  •  मार्गदर्शन  •  सकारात्मकता',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: rashiOmInk.withValues(alpha: 0.88),
+                        fontSize: compact ? 18 : 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 20 : 30),
+                    Image.asset(
+                      'assets/ring_centered.png',
+                      width: compact ? 270 : 340,
+                      height: compact ? 270 : 340,
+                      fit: BoxFit.contain,
+                    ),
+                    SizedBox(height: compact ? 20 : 30),
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: const TextSpan(
+                        style: TextStyle(
+                          color: rashiOmInk,
+                          fontSize: 34,
+                          height: 1.12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        children: [
+                          TextSpan(text: 'आपका दैनिक '),
+                          TextSpan(
+                            text: 'राशिफल साथी',
+                            style: TextStyle(color: rashiOmGold),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'जानें अपना दैनिक राशिफल, विस्तृत पंचांग, शुभ मुहूर्त और असरदार उपाय हर दिन के लिए।',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.black.withValues(alpha: 0.72),
+                        fontSize: compact ? 16 : 18,
+                        height: 1.45,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    _PrimaryButton(text: _tr(_buttonText), onPressed: _next),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _pageController.animateToPage(
+                        3,
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutCubic,
+                      ),
+                      icon: const Icon(Icons.language_rounded),
+                      label: const Text('भाषा चुनें'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        foregroundColor: rashiOmInk,
+                        side: const BorderSide(color: rashiOmGold),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Row(
+                      children: const [
+                        Expanded(
+                          child: _WelcomeFeature(
+                            icon: Icons.auto_awesome_rounded,
+                            label: 'दैनिक राशिफल',
+                          ),
+                        ),
+                        Expanded(
+                          child: _WelcomeFeature(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'पंचांग',
+                          ),
+                        ),
+                        Expanded(
+                          child: _WelcomeFeature(
+                            icon: Icons.schedule_rounded,
+                            label: 'शुभ मुहूर्त',
+                          ),
+                        ),
+                        Expanded(
+                          child: _WelcomeFeature(
+                            icon: Icons.self_improvement_rounded,
+                            label: 'सरल उपाय',
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
-            SafeArea(
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: compact ? 38 : 50,
-                    left: -10,
-                    right: 10,
-                    child: Center(
-                      child: RotationTransition(
-                        turns: _splashRingController,
-                        child: Image.asset(
-                          'assets/ring_centered.png',
-                          width: compact ? 270 : 304,
-                          height: compact ? 270 : 304,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
-                    child: Column(
-                      children: [
-                        const Spacer(),
-                        _ProgressDots(
-                          page: _page,
-                          total: _totalPages,
-                          dark: true,
-                        ),
-                        SizedBox(height: compact ? 10 : 16),
-                        _PrimaryButton(
-                          text: _tr(_buttonText),
-                          onPressed: _next,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -1405,13 +1469,8 @@ class _PrimaryButton extends StatelessWidget {
 class _ProgressDots extends StatelessWidget {
   final int page;
   final int total;
-  final bool dark;
 
-  const _ProgressDots({
-    required this.page,
-    required this.total,
-    this.dark = false,
-  });
+  const _ProgressDots({required this.page, required this.total});
 
   @override
   Widget build(BuildContext context) {
@@ -1425,11 +1484,7 @@ class _ProgressDots extends StatelessWidget {
           height: 5,
           margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
-            color: active
-                ? (dark ? const Color(0xFFFDE68A) : const Color(0xFF4F46E5))
-                : (dark
-                      ? Colors.white.withValues(alpha: 0.35)
-                      : const Color(0xFFD6C7AA)),
+            color: active ? const Color(0xFF4F46E5) : const Color(0xFFD6C7AA),
             borderRadius: BorderRadius.circular(999),
           ),
         );
@@ -1465,6 +1520,43 @@ class _GlassCard extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+class _WelcomeFeature extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _WelcomeFeature({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.56),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: rashiOmLine),
+          ),
+          child: Icon(icon, color: rashiOmGold, size: 30),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.black,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
