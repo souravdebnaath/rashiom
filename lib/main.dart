@@ -10,11 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'core/localization/app_localizations.dart';
-import 'core/services/ad_service.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/in_app_update_service.dart';
+import 'core/services/mobile_ads_init.dart';
+import 'core/services/ad_service.dart';
 import 'core/theme/app_theme.dart';
 import 'app_router.dart';
 import 'features/notifications/services/notification_service.dart';
@@ -25,19 +25,20 @@ bool _crashlyticsReady = false;
 Future<void> main() async {
   await runZonedGuarded<Future<void>>(
     () async {
-      WidgetsFlutterBinding.ensureInitialized();
-      await _initializeFirebase();
-      configureAppRouter(observers: _firebaseNavigatorObservers());
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-      ]);
-
-      final notificationService = NotificationService();
-      await notificationService.initialize();
-      await MobileAds.instance.initialize();
-      AdService.instance.warmUp();
+      final binding = WidgetsFlutterBinding.ensureInitialized();
+      binding.deferFirstFrame();
+      configureAppRouter();
 
       runApp(const ProviderScope(child: RashiOmApp()));
+      if (Platform.isAndroid || Platform.isIOS) {
+        unawaited(
+          MobileAdsInit.ensureInitialized().then((_) {
+            AdService.instance.warmUp();
+          }),
+        );
+      }
+      unawaited(_prepareChrome());
+      unawaited(_initializeDeferredServices());
     },
     (error, stackTrace) {
       if (_crashlyticsReady) {
@@ -51,6 +52,27 @@ Future<void> main() async {
   );
 }
 
+Future<void> _prepareChrome() async {
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
+  await _hideAndroidSystemNavigation();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+}
+
+Future<void> _initializeDeferredServices() async {
+  await _initializeFirebase();
+  await NotificationService().initialize();
+}
+
 Future<void> _initializeFirebase() async {
   if (!Platform.isAndroid) return;
 
@@ -61,6 +83,10 @@ Future<void> _initializeFirebase() async {
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
+    if (_isRecoverableFlutterLayoutError(details)) {
+      FirebaseCrashlytics.instance.recordFlutterError(details);
+      return;
+    }
     FirebaseCrashlytics.instance.recordFlutterFatalError(details);
   };
 
@@ -72,9 +98,11 @@ Future<void> _initializeFirebase() async {
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 }
 
-List<NavigatorObserver> _firebaseNavigatorObservers() {
-  if (!Platform.isAndroid) return const [];
-  return [FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance)];
+bool _isRecoverableFlutterLayoutError(FlutterErrorDetails details) {
+  final exceptionText = details.exceptionAsString();
+  return exceptionText.contains('A RenderFlex overflowed') ||
+      exceptionText.contains('A RenderBox overflowed') ||
+      exceptionText.contains('overflowed by');
 }
 
 class RashiOmApp extends ConsumerStatefulWidget {
@@ -87,7 +115,9 @@ class RashiOmApp extends ConsumerStatefulWidget {
 class _RashiOmAppState extends ConsumerState<RashiOmApp>
     with WidgetsBindingObserver {
   final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  static const _deepLinkChannel = MethodChannel('rashiom/deeplink');
   Timer? _heartbeatTimer;
+  StreamSubscription<String>? _notificationRouteSubscription;
 
   @override
   void initState() {
@@ -97,11 +127,22 @@ class _RashiOmAppState extends ConsumerState<RashiOmApp>
       _startActiveSession();
       unawaited(_checkForFlexibleUpdate());
     });
+    _notificationRouteSubscription = NotificationService().routeOpenStream
+        .listen((route) {
+          appRouter.go(route);
+        });
+    _deepLinkChannel.setMethodCallHandler((call) async {
+      if (call.method != 'openRoute') return;
+      final route = call.arguments?.toString();
+      if (route == null || route.isEmpty) return;
+      appRouter.go(route);
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(_hideAndroidSystemNavigation());
       _startActiveSession();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -152,6 +193,8 @@ class _RashiOmAppState extends ConsumerState<RashiOmApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _deepLinkChannel.setMethodCallHandler(null);
+    _notificationRouteSubscription?.cancel();
     _heartbeatTimer?.cancel();
     super.dispose();
   }
@@ -176,7 +219,26 @@ class _RashiOmAppState extends ConsumerState<RashiOmApp>
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: mediaQuery.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.2,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       routerConfig: appRouter,
     );
   }
+}
+
+Future<void> _hideAndroidSystemNavigation() async {
+  await SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.manual,
+    overlays: [SystemUiOverlay.top],
+  );
 }

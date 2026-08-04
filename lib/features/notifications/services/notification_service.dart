@@ -25,6 +25,8 @@ class NotificationService with WidgetsBindingObserver {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  final StreamController<String> _routeOpenController =
+      StreamController<String>.broadcast();
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
@@ -40,6 +42,7 @@ class NotificationService with WidgetsBindingObserver {
   static const _pushChannelDescription = 'Firebase cloud messages';
 
   bool get _supportsFirebaseMessaging => Platform.isAndroid;
+  Stream<String> get routeOpenStream => _routeOpenController.stream;
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -58,7 +61,24 @@ class NotificationService with WidgetsBindingObserver {
       iOS: iosSettings,
     );
 
-    await _plugin.initialize(settings);
+    await _plugin.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (response) {
+        final route = _routeFromPayload(response.payload);
+        if (route != null) {
+          _routeOpenController.add(route);
+          unawaited(
+            AnalyticsService.instance.logEvent(
+              'notification_open',
+              parameters: {
+                'route': route,
+                'open_source': 'local_notification_tap',
+              },
+            ),
+          );
+        }
+      },
+    );
     WidgetsBinding.instance.addObserver(this);
     await _createAndroidChannels();
     await _initializeFirebaseMessaging();
@@ -164,11 +184,17 @@ class NotificationService with WidgetsBindingObserver {
           ? '${prediction.substring(0, 100)}...'
           : prediction,
       details,
+      payload: jsonEncode({
+        'route': '/horoscope',
+        'campaign': 'daily_rashifal',
+      }),
     );
     await _storeNotification(
       title: 'Good Morning, $sign!',
       body: prediction,
       type: 'horoscope',
+      route: '/horoscope',
+      data: {'campaign': 'daily_rashifal'},
     );
   }
 
@@ -201,11 +227,14 @@ class NotificationService with WidgetsBindingObserver {
       'Evening Reflection',
       'Take a moment to reflect on your day. What are you grateful for?',
       details,
+      payload: jsonEncode({'route': '/ai-jyotish', 'campaign': 'reflection'}),
     );
     await _storeNotification(
       title: 'Evening Reflection',
       body: 'Take a moment to reflect on your day. What are you grateful for?',
       type: 'reflection',
+      route: '/ai-jyotish',
+      data: {'campaign': 'reflection'},
     );
   }
 
@@ -238,12 +267,15 @@ class NotificationService with WidgetsBindingObserver {
       'Upcoming Festival',
       '$festival is coming soon! Check the festival calendar for details.',
       details,
+      payload: jsonEncode({'route': '/puja', 'campaign': 'festival_alert'}),
     );
     await _storeNotification(
       title: 'Upcoming Festival',
       body:
           '$festival is coming soon! Check the festival calendar for details.',
       type: 'festival',
+      route: '/puja',
+      data: {'campaign': 'festival_alert'},
     );
   }
 
@@ -276,11 +308,14 @@ class NotificationService with WidgetsBindingObserver {
       'Your Lucky Time Starts Now!',
       'Make the most of this auspicious period: $luckyTime',
       details,
+      payload: jsonEncode({'route': '/', 'campaign': 'lucky_time'}),
     );
     await _storeNotification(
       title: 'Your Lucky Time Starts Now!',
       body: 'Make the most of this auspicious period: $luckyTime',
       type: 'lucky_time',
+      route: '/',
+      data: {'campaign': 'lucky_time'},
     );
   }
 
@@ -298,6 +333,8 @@ class NotificationService with WidgetsBindingObserver {
       title: content.title,
       body: content.body,
       type: 'push',
+      route: _routeFromData(message.data),
+      data: Map<String, dynamic>.from(message.data),
     );
   }
 
@@ -329,6 +366,8 @@ class NotificationService with WidgetsBindingObserver {
     required String title,
     required String body,
     required String type,
+    String? route,
+    Map<String, dynamic> data = const {},
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final current = await storedNotifications();
@@ -338,6 +377,8 @@ class NotificationService with WidgetsBindingObserver {
         body: body,
         type: type,
         createdAt: DateTime.now(),
+        route: route,
+        data: data,
       ),
       ...current,
     ].take(50).map((item) => item.toJson()).toList();
@@ -383,6 +424,8 @@ class NotificationService with WidgetsBindingObserver {
     ) async {
       await storeRemoteMessage(message);
       await _logPushEvent('notification_open', message);
+      final route = _routeFromData(message.data);
+      if (route != null) _routeOpenController.add(route);
     });
 
     _tokenRefreshSubscription ??= FirebaseMessaging.instance.onTokenRefresh
@@ -502,15 +545,112 @@ class NotificationService with WidgetsBindingObserver {
     );
   }
 
+  String? _routeFromPayload(String? payload) {
+    if (payload == null || payload.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map) {
+        return _routeFromData(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {
+      return _normalizeRoute(payload);
+    }
+    return null;
+  }
+
+  String? _routeFromData(Map<String, dynamic> data) {
+    final directRoute = data['route']?.toString();
+    final deepLink =
+        data['deep_link']?.toString() ?? data['deeplink']?.toString();
+    final screen = data['screen']?.toString();
+    final campaign =
+        data['campaign']?.toString() ?? data['campaign_id']?.toString();
+    return _normalizeRoute(directRoute) ??
+        _normalizeRoute(deepLink) ??
+        _routeForScreen(screen) ??
+        _routeForCampaign(campaign);
+  }
+
+  String? _normalizeRoute(String? value) {
+    final raw = value?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    if (raw.startsWith('/')) return raw;
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return null;
+    if (uri.scheme == 'rashiom') {
+      final target = uri.host.isNotEmpty
+          ? uri.host
+          : (uri.pathSegments.isEmpty ? null : uri.pathSegments.first);
+      return _routeForScreen(target);
+    }
+    return null;
+  }
+
+  String? _routeForCampaign(String? value) {
+    final key = _topicPart(value ?? '');
+    if (key.isEmpty) return null;
+    if (key.contains('rashifal') || key.contains('horoscope')) {
+      return '/horoscope';
+    }
+    if (key.contains('panchang') || key.contains('calendar')) {
+      return '/panchang';
+    }
+    if (key.contains('weather')) return '/weather';
+    if (key.contains('festival') || key.contains('puja')) return '/puja';
+    if (key.contains('purnima')) return '/purnima';
+    if (key.contains('amavasya')) return '/amavasya';
+    if (key.contains('ekadashi')) return '/ekadashi';
+    if (key.contains('kund')) return '/kundli';
+    if (key.contains('match')) return '/matchmaking';
+    if (key.contains('wallpaper')) return '/live-wallpaper';
+    if (key.contains('future') || key.contains('tarot')) {
+      return '/know-your-future';
+    }
+    if (key.contains('video') || key.contains('short')) return '/shorts';
+    if (key.contains('hanuman')) return '/mantra/hanuman-chalisa';
+    if (key.contains('mahamrityunjaya')) return '/mantra/maha-mrityunjaya';
+    return null;
+  }
+
+  String? _routeForScreen(String? value) {
+    final key = _topicPart(value ?? '');
+    if (key.isEmpty) return null;
+    const exact = {
+      'home': '/',
+      'rashifal': '/horoscope',
+      'daily_horoscope': '/horoscope',
+      'horoscope': '/horoscope',
+      'panchang': '/panchang',
+      'calendar': '/calendar',
+      'weather': '/weather',
+      'puja': '/puja',
+      'festival': '/puja',
+      'purnima': '/purnima',
+      'amavasya': '/amavasya',
+      'ekadashi': '/ekadashi',
+      'kundli': '/kundli',
+      'kundali': '/kundli',
+      'matchmaking': '/matchmaking',
+      'love_match': '/matchmaking',
+      'kaaldrishti': '/ai-jyotish',
+      'live_wallpaper': '/live-wallpaper',
+      'know_your_future': '/know-your-future',
+      'future_cards': '/know-your-future',
+      'shorts': '/shorts',
+      'video': '/shorts',
+      'hanuman_chalisa': '/mantra/hanuman-chalisa',
+      'mahamrityunjaya_mantra': '/mantra/maha-mrityunjaya',
+    };
+    return exact[key] ?? _routeForCampaign(key);
+  }
+
   _RemoteMessageContent? _messageContent(RemoteMessage message) {
-    final title =
-        message.notification?.title?.trim().isNotEmpty == true
-            ? message.notification!.title!.trim()
-            : message.data['title']?.toString().trim();
-    final body =
-        message.notification?.body?.trim().isNotEmpty == true
-            ? message.notification!.body!.trim()
-            : message.data['body']?.toString().trim();
+    final title = message.notification?.title?.trim().isNotEmpty == true
+        ? message.notification!.title!.trim()
+        : message.data['title']?.toString().trim();
+    final body = message.notification?.body?.trim().isNotEmpty == true
+        ? message.notification!.body!.trim()
+        : message.data['body']?.toString().trim();
 
     if ((title == null || title.isEmpty) && (body == null || body.isEmpty)) {
       return null;
@@ -584,12 +724,16 @@ class StoredNotification {
   final String body;
   final String type;
   final DateTime createdAt;
+  final String? route;
+  final Map<String, dynamic> data;
 
   const StoredNotification({
     required this.title,
     required this.body,
     required this.type,
     required this.createdAt,
+    this.route,
+    this.data = const {},
   });
 
   factory StoredNotification.fromJson(Map<String, dynamic> json) {
@@ -600,6 +744,10 @@ class StoredNotification {
       createdAt:
           DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime.now(),
+      route: json['route']?.toString(),
+      data: json['data'] is Map
+          ? Map<String, dynamic>.from(json['data'] as Map)
+          : const {},
     );
   }
 
@@ -609,6 +757,8 @@ class StoredNotification {
       'body': body,
       'type': type,
       'createdAt': createdAt.toIso8601String(),
+      if (route != null && route!.isNotEmpty) 'route': route,
+      if (data.isNotEmpty) 'data': data,
     };
   }
 }

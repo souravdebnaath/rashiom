@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,7 +11,9 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/free_astrology_api_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/panjika_colors.dart';
 import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/rashiom_design.dart';
 import '../../home/presentation/widgets/rashiom_native_ad.dart';
 import '../../horoscope/data/models/zodiac_sign.dart';
 import '../../horoscope/data/zodiac_signs.dart';
@@ -28,6 +31,7 @@ class MatchmakingScreen extends ConsumerStatefulWidget {
 class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen> {
   final _yourName = TextEditingController();
   final _partnerName = TextEditingController();
+  final _scrollController = ScrollController();
   String _yourGender = 'Male';
   String _partnerGender = 'Female';
   ZodiacSign _yourSign = zodiacSigns[4];
@@ -61,6 +65,7 @@ class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen> {
   void dispose() {
     _yourName.dispose();
     _partnerName.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -232,90 +237,105 @@ class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen> {
   String _t(String text) => AppLocalizations.tr(text, _language);
   String _z(String name) => AppLocalizations.zodiac(name, _language);
 
+  void _goBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     final fontFamily = AppLocalizations.fontFamilyFor(_language);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: PanjikaColors.pageBg,
       body: DefaultTextStyle.merge(
         style: TextStyle(fontFamily: fontFamily),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF08051E), Color(0xFF120A32), Color(0xFF24104F)],
-            ),
-          ),
-          child: SafeArea(
-            child: ListView(
-              key: const PageStorageKey('matchmaking_screen_v4'),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-              children: [
-                _Header(
-                  title: _t('Compatibility'),
-                  coins: _coins,
-                  coinLabel: _t('Coins'),
-                  earnLabel: _t('Earn'),
-                  earning: _earningCoin,
-                  onEarn: _earnCoin,
+        child: ColoredBox(
+          color: PanjikaColors.white,
+          child: ListView(
+            controller: _scrollController,
+            key: const PageStorageKey('matchmaking_screen_v8'),
+            padding: EdgeInsets.zero,
+            children: [
+              _MatchHeaderShell(
+                subtitle: _t('Compare love, marriage, trust and communication'),
+                coins: _coins,
+                coinLabel: _t('Coins'),
+                earnLabel: _t('Earn'),
+                earning: _earningCoin,
+                onEarn: _earnCoin,
+                yourSign: _yourSign,
+                partnerSign: _partnerSign,
+                language: _language,
+                onBack: _goBack,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                child: Column(
+                  children: [
+                    _PeopleForm(
+                      yourName: _yourName,
+                      partnerName: _partnerName,
+                      yourGender: _yourGender,
+                      partnerGender: _partnerGender,
+                      yourSign: _yourSign,
+                      partnerSign: _partnerSign,
+                      language: _language,
+                      onYourGender: (value) =>
+                          setState(() => _yourGender = value),
+                      onPartnerGender: (value) =>
+                          setState(() => _partnerGender = value),
+                      onYourSign: (value) => setState(() => _yourSign = value),
+                      onPartnerSign: (value) =>
+                          setState(() => _partnerSign = value),
+                      tr: _t,
+                    ),
+                    const SizedBox(height: 14),
+                    _CalculateButton(
+                      loading: _loading,
+                      label: _coins <= 0
+                          ? _t('Watch ad +1 coin')
+                          : '${_t('Calculate')} • 1 ${_t('Coin')}',
+                      onTap: _coins <= 0 ? _earnCoin : _startMatchRequest,
+                    ),
+                    const SizedBox(height: 16),
+                    if (_error != null) _ErrorCard(text: _error!),
+                    if (_loading && _compatibility == null)
+                      _LoadingCard(text: _t(_matchStatus)),
+                    if (_compatibility != null) ...[
+                      _PairHeader(
+                        compatibility: _compatibility!,
+                        yourCaption: _t('You'),
+                        partnerCaption: _t('Partner'),
+                        language: _language,
+                      ),
+                      const SizedBox(height: 12),
+                      _ScoreCard(
+                        compatibility: _compatibility!,
+                        label: _t('Compatibility Score'),
+                        language: _language,
+                      ),
+                      const SizedBox(height: 12),
+                      const RashiOmNativeAd(height: 168),
+                      const SizedBox(height: 12),
+                      _Breakdown(compatibility: _compatibility!, tr: _t),
+                      const SizedBox(height: 12),
+                      _Summary(
+                        compatibility: _compatibility!,
+                        text: _summaryText(_compatibility!),
+                        title: _t('Match Verdict'),
+                      ),
+                      const SizedBox(height: 12),
+                      _SuggestedRemedies(tr: _t),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 12),
-                _PeopleForm(
-                  yourName: _yourName,
-                  partnerName: _partnerName,
-                  yourGender: _yourGender,
-                  partnerGender: _partnerGender,
-                  yourSign: _yourSign,
-                  partnerSign: _partnerSign,
-                  language: _language,
-                  onYourGender: (value) => setState(() => _yourGender = value),
-                  onPartnerGender: (value) =>
-                      setState(() => _partnerGender = value),
-                  onYourSign: (value) => setState(() => _yourSign = value),
-                  onPartnerSign: (value) =>
-                      setState(() => _partnerSign = value),
-                  tr: _t,
-                ),
-                const SizedBox(height: 14),
-                _CalculateButton(
-                  loading: _loading,
-                  label: _coins <= 0
-                      ? _t('Watch ad +1 coin')
-                      : '${_t('Calculate')} • 1 ${_t('Coin')}',
-                  onTap: _coins <= 0 ? _earnCoin : _startMatchRequest,
-                ),
-                const SizedBox(height: 16),
-                if (_error != null) _ErrorCard(text: _error!),
-                if (_loading && _compatibility == null)
-                  _LoadingCard(text: _t(_matchStatus)),
-                if (_compatibility != null) ...[
-                  _PairHeader(
-                    compatibility: _compatibility!,
-                    yourCaption: _t('You'),
-                    partnerCaption: _t('Partner'),
-                    language: _language,
-                  ),
-                  const SizedBox(height: 12),
-                  _ScoreCard(
-                    compatibility: _compatibility!,
-                    label: _t('Compatibility Score'),
-                    language: _language,
-                  ),
-                  const SizedBox(height: 12),
-                  const RashiOmNativeAd(height: 132),
-                  const SizedBox(height: 12),
-                  _Breakdown(compatibility: _compatibility!, tr: _t),
-                  const SizedBox(height: 12),
-                  _Summary(
-                    compatibility: _compatibility!,
-                    text: _summaryText(_compatibility!),
-                    title: _t('Summary'),
-                  ),
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -360,52 +380,156 @@ class _MatchmakingScreenState extends ConsumerState<MatchmakingScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  final String title;
+class _MatchHeaderShell extends StatelessWidget {
+  final String subtitle;
   final int coins;
   final String coinLabel;
   final String earnLabel;
   final bool earning;
   final VoidCallback onEarn;
+  final ZodiacSign yourSign;
+  final ZodiacSign partnerSign;
+  final String language;
+  final VoidCallback onBack;
 
-  const _Header({
-    required this.title,
+  const _MatchHeaderShell({
+    required this.subtitle,
     required this.coins,
     required this.coinLabel,
     required this.earnLabel,
     required this.earning,
     required this.onEarn,
+    required this.yourSign,
+    required this.partnerSign,
+    required this.language,
+    required this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.cream,
-            size: 30,
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(gradient: PanjikaColors.headerGradient),
+      padding: EdgeInsets.fromLTRB(4, topInset + 6, 14, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: onBack,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    AppLocalizations.tr('Matchmaking', language),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body(
+                      color: AppColors.cream,
+                    ).copyWith(fontWeight: FontWeight.w900, fontSize: 18),
+                  ),
+                ),
+                _CoinPill(
+                  coins: coins,
+                  coinLabel: coinLabel,
+                  earnLabel: earnLabel,
+                  earning: earning,
+                  onEarn: onEarn,
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.heading2(
-              color: AppColors.cream,
-            ).copyWith(fontWeight: FontWeight.w800),
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 8, right: 4),
+            child: Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall(
+                color: AppColors.champagne.withValues(alpha: .92),
+              ).copyWith(fontSize: 14.5, height: 1.22),
+            ),
           ),
-        ),
-        _CoinPill(
-          coins: coins,
-          coinLabel: coinLabel,
-          earnLabel: earnLabel,
-          earning: earning,
-          onEarn: onEarn,
-        ),
-      ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const SizedBox(width: 12),
+              Expanded(
+                child: _HeroSignBadge(sign: yourSign, language: language),
+              ),
+              Container(
+                width: 38,
+                height: 38,
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.rose.withValues(alpha: .18),
+                  border: Border.all(
+                    color: AppColors.rose.withValues(alpha: .42),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.sync_alt_rounded,
+                  color: AppColors.rose,
+                  size: 23,
+                ),
+              ),
+              Expanded(
+                child: _HeroSignBadge(sign: partnerSign, language: language),
+              ),
+              const SizedBox(width: 2),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroSignBadge extends StatelessWidget {
+  final ZodiacSign sign;
+  final String language;
+
+  const _HeroSignBadge({required this.sign, required this.language});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.gold.withValues(alpha: .22)),
+      ),
+      child: Row(
+        children: [
+          _ZodiacAvatar(sign: sign, size: 40),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              AppLocalizations.zodiac(sign.name, language),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body(
+                color: AppColors.cream,
+              ).copyWith(fontWeight: FontWeight.w900, fontSize: 15.5),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -535,13 +659,8 @@ class _PeopleFormState extends State<_PeopleForm> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
+        CreamCard(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.gold.withValues(alpha: 0.28)),
-          ),
           child: Row(
             children: [
               Expanded(
@@ -555,7 +674,24 @@ class _PeopleFormState extends State<_PeopleForm> {
                   onTap: () => setState(() => _activeIndex = 0),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.rose.withValues(alpha: .14),
+                  border: Border.all(
+                    color: AppColors.rose.withValues(alpha: .34),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.favorite_rounded,
+                  color: AppColors.rose,
+                  size: 17,
+                ),
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: _PersonTab(
                   selected: _activeIndex == 1,
@@ -570,9 +706,9 @@ class _PeopleFormState extends State<_PeopleForm> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        const RashiOmNativeAd(height: 132),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        const RashiOmNativeAd(height: 168),
+        const SizedBox(height: 12),
         _ActivePersonEditor(
           nameController: _activeIndex == 0
               ? widget.yourName
@@ -621,18 +757,19 @@ class _PersonTab extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.gold.withValues(alpha: 0.16)
-              : AppColors.purpleDeep.withValues(alpha: 0.56),
+              ? AppColors.gold.withValues(alpha: .18)
+              : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected
-                ? AppColors.gold.withValues(alpha: 0.68)
-                : AppColors.gold.withValues(alpha: 0.16),
+                ? AppColors.gold.withValues(alpha: 0.82)
+                : AppColors.gold.withValues(alpha: 0.20),
+            width: selected ? 1.4 : 1,
           ),
         ),
         child: Row(
           children: [
-            _ZodiacAvatar(sign: sign, size: 42),
+            _ZodiacAvatar(sign: sign, size: 38),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -644,16 +781,19 @@ class _PersonTab extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption(
-                      color: selected ? AppColors.gold : AppColors.subtitle,
-                    ).copyWith(fontWeight: FontWeight.w900),
+                      color: selected
+                          ? AppColors.purpleDeep
+                          : AppColors.mutedInk,
+                    ).copyWith(fontWeight: FontWeight.w900, fontSize: 12),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     name.trim().isEmpty ? title : name.trim(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodySmall(
-                      color: AppColors.cream,
-                    ).copyWith(fontWeight: FontWeight.w900, fontSize: 13),
+                      color: selected ? AppColors.ink : AppColors.ink,
+                    ).copyWith(fontWeight: FontWeight.w900, fontSize: 13.5),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -661,8 +801,10 @@ class _PersonTab extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption(
-                      color: AppColors.champagne.withValues(alpha: 0.82),
-                    ),
+                      color: selected
+                          ? AppColors.purpleDeep.withValues(alpha: 0.72)
+                          : AppColors.mutedInk,
+                    ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -695,25 +837,20 @@ class _ActivePersonEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.30)),
-      ),
+    return CreamCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _TextField(controller: nameController, label: tr('Name')),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _GenderSelector(
             label: tr('Gender'),
             value: gender,
             tr: tr,
             onChanged: onGender,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _RashiSelector(
             label: tr('Rashi'),
             value: sign,
@@ -736,7 +873,7 @@ class _TextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      style: AppTextStyles.body(color: AppColors.cream),
+      style: AppTextStyles.body(color: AppColors.ink).copyWith(fontSize: 16),
       decoration: _inputDecoration(label),
     );
   }
@@ -761,7 +898,12 @@ class _GenderSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.caption(color: AppColors.subtitle)),
+        Text(
+          label,
+          style: AppTextStyles.bodySmall(
+            color: AppColors.mutedInk,
+          ).copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 7),
         Row(
           children: [
@@ -801,10 +943,15 @@ class _RashiSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.caption(color: AppColors.subtitle)),
+        Text(
+          label,
+          style: AppTextStyles.bodySmall(
+            color: AppColors.mutedInk,
+          ).copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 62,
+          height: 72,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: zodiacSigns.length,
@@ -816,33 +963,35 @@ class _RashiSelector extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => onChanged(sign),
                 child: Container(
-                  width: 64,
+                  width: 72,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     color: selected
-                        ? AppColors.gold.withValues(alpha: 0.18)
-                        : AppColors.purpleDeep.withValues(alpha: 0.58),
+                        ? AppColors.purpleDeep.withValues(alpha: 0.08)
+                        : AppColors.creamDeep,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: selected
                           ? AppColors.gold.withValues(alpha: 0.72)
-                          : AppColors.gold.withValues(alpha: 0.20),
+                          : AppColors.gold.withValues(alpha: 0.24),
                     ),
                   ),
                   child: Column(
                     children: [
-                      _ZodiacAvatar(sign: sign, size: 30),
-                      const SizedBox(height: 3),
+                      _ZodiacAvatar(sign: sign, size: 34),
+                      const SizedBox(height: 4),
                       Text(
                         AppLocalizations.zodiac(sign.name, language),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption(
-                          color: selected ? AppColors.gold : AppColors.cream,
-                        ).copyWith(fontWeight: FontWeight.w800),
+                          color: selected
+                              ? AppColors.purpleDeep
+                              : AppColors.ink,
+                        ).copyWith(fontWeight: FontWeight.w900, fontSize: 11),
                       ),
                     ],
                   ),
@@ -873,17 +1022,17 @@ class _ChoicePill extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
-        height: 34,
+        height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.gold.withValues(alpha: 0.20)
-              : AppColors.purpleDeep.withValues(alpha: 0.55),
+              ? AppColors.purpleDeep.withValues(alpha: 0.08)
+              : AppColors.creamDeep,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
-                ? AppColors.gold.withValues(alpha: 0.72)
-                : AppColors.gold.withValues(alpha: 0.22),
+                ? AppColors.purpleDeep.withValues(alpha: 0.38)
+                : AppColors.gold.withValues(alpha: 0.26),
           ),
         ),
         child: Text(
@@ -891,8 +1040,8 @@ class _ChoicePill extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyles.caption(
-            color: selected ? AppColors.gold : AppColors.cream,
-          ).copyWith(fontWeight: FontWeight.w800),
+            color: selected ? AppColors.purpleDeep : AppColors.ink,
+          ).copyWith(fontWeight: FontWeight.w900, fontSize: 12.5),
         ),
       ),
     );
@@ -924,7 +1073,7 @@ class _LoadingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(text, style: AppTextStyles.bodySmall(color: AppColors.cream)),
+          Text(text, style: AppTextStyles.bodySmall(color: AppColors.ink)),
         ],
       ),
     );
@@ -934,10 +1083,10 @@ class _LoadingCard extends StatelessWidget {
 InputDecoration _inputDecoration(String label) {
   return InputDecoration(
     labelText: label,
-    labelStyle: AppTextStyles.caption(color: AppColors.subtitle),
+    labelStyle: AppTextStyles.caption(color: AppColors.mutedInk),
     filled: true,
-    fillColor: AppColors.purpleDeep.withValues(alpha: 0.55),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    fillColor: AppColors.creamDeep,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(15),
       borderSide: BorderSide(color: AppColors.gold.withValues(alpha: 0.24)),
@@ -967,7 +1116,7 @@ class _CalculateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 54,
+      height: 58,
       child: ElevatedButton(
         onPressed: loading ? null : onTap,
         style: ElevatedButton.styleFrom(
@@ -1123,35 +1272,16 @@ class _ScoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DarkAstroPanel(
+      radius: 24,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.36)),
-      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 88,
-            height: 88,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CircularProgressIndicator(
-                  value: compatibility.overallScore / 100,
-                  strokeWidth: 8,
-                  color: AppColors.gold,
-                  backgroundColor: AppColors.gold.withValues(alpha: 0.16),
-                ),
-                Text(
-                  '${compatibility.overallScore}',
-                  style: AppTextStyles.heading2(
-                    color: AppColors.cream,
-                  ).copyWith(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
+          ScoreRing(
+            score: compatibility.overallScore,
+            label: '',
+            size: 92,
+            progressColor: AppColors.goldLight,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1217,58 +1347,75 @@ class _Breakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.26)),
+    final metrics = [
+      (
+        tr('Love'),
+        compatibility.loveScore,
+        AppColors.rose,
+        Icons.favorite_rounded,
       ),
-      child: Column(
-        children: [
-          _Meter(
-            label: tr('Love'),
-            value: compatibility.loveScore,
-            color: AppColors.rose,
-            icon: Icons.favorite_rounded,
-          ),
-          _Meter(
-            label: tr('Friendship'),
-            value: compatibility.friendshipScore,
-            color: AppColors.royalBlue,
-            icon: Icons.handshake_rounded,
-          ),
-          _Meter(
-            label: tr('Marriage'),
-            value: compatibility.marriageScore,
-            color: AppColors.gold,
-            icon: Icons.diamond_rounded,
-          ),
-          _Meter(
-            label: tr('Communication'),
-            value: compatibility.communicationScore,
-            color: AppColors.mint,
-            icon: Icons.chat_bubble_rounded,
-          ),
-          _Meter(
-            label: tr('Trust'),
-            value: compatibility.trustScore,
-            color: AppColors.champagne,
-            icon: Icons.star_rounded,
-          ),
-        ],
+      (
+        tr('Friendship'),
+        compatibility.friendshipScore,
+        AppColors.royalBlue,
+        Icons.handshake_rounded,
       ),
+      (
+        tr('Marriage'),
+        compatibility.marriageScore,
+        AppColors.gold,
+        Icons.diamond_rounded,
+      ),
+      (
+        tr('Communication'),
+        compatibility.communicationScore,
+        AppColors.mint,
+        Icons.chat_bubble_rounded,
+      ),
+      (
+        tr('Trust'),
+        compatibility.trustScore,
+        AppColors.saffron,
+        Icons.star_rounded,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RashiOmSectionTitle(title: tr('Compatibility Details')),
+        const SizedBox(height: 8),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: metrics.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.32,
+          ),
+          itemBuilder: (context, index) {
+            final metric = metrics[index];
+            return _MetricCard(
+              label: metric.$1,
+              value: metric.$2,
+              color: metric.$3,
+              icon: metric.$4,
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _Meter extends StatelessWidget {
+class _MetricCard extends StatelessWidget {
   final String label;
   final int value;
   final Color color;
   final IconData icon;
 
-  const _Meter({
+  const _MetricCard({
     required this.label,
     required this.value,
     required this.color,
@@ -1277,42 +1424,28 @@ class _Meter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+    return CreamCard(
+      padding: const EdgeInsets.all(11),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 17),
+          MetricCircle(percent: value, color: color, size: 58),
           const SizedBox(width: 9),
-          SizedBox(
-            width: 106,
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall(
-                color: AppColors.cream,
-              ).copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: LinearProgressIndicator(
-                minHeight: 8,
-                value: value / 100,
-                color: color,
-                backgroundColor: color.withValues(alpha: 0.16),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 34,
-            child: Text(
-              '$value%',
-              textAlign: TextAlign.right,
-              style: AppTextStyles.caption(
-                color: AppColors.champagne,
-              ).copyWith(fontWeight: FontWeight.w800),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: color, size: 19),
+                const SizedBox(height: 5),
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption(
+                    color: AppColors.ink,
+                  ).copyWith(fontWeight: FontWeight.w900),
+                ),
+              ],
             ),
           ),
         ],
@@ -1354,11 +1487,62 @@ class _Summary extends StatelessWidget {
           Text(
             title,
             style: AppTextStyles.heading3(
-              color: AppColors.cream,
+              color: AppColors.goldLight,
             ).copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(text, style: AppTextStyles.body(color: AppColors.champagne)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SuggestedRemedies extends StatelessWidget {
+  final String Function(String) tr;
+
+  const _SuggestedRemedies({required this.tr});
+
+  @override
+  Widget build(BuildContext context) {
+    final remedies = [
+      (Icons.favorite_outline_rounded, tr('Practice patient communication')),
+      (Icons.self_improvement_rounded, tr('Pray together on Fridays')),
+      (Icons.auto_awesome_rounded, tr('Wear calming moonstone')),
+    ];
+    return CreamCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RashiOmSectionTitle(title: tr('Suggested Remedies')),
+          const SizedBox(height: 6),
+          for (final remedy in remedies)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: .1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(remedy.$1, color: AppColors.primary, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      remedy.$2,
+                      style: AppTextStyles.bodySmall(
+                        color: AppColors.ink,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -1380,7 +1564,7 @@ class _ErrorCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.rose.withValues(alpha: 0.35)),
       ),
-      child: Text(text, style: AppTextStyles.bodySmall(color: AppColors.cream)),
+      child: Text(text, style: AppTextStyles.bodySmall(color: AppColors.ink)),
     );
   }
 }

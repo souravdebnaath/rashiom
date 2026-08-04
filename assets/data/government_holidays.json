@@ -1,0 +1,20 @@
+{
+  "india": [
+    {"id": "in_republic", "title": "Republic Day", "titleBn": "প্রজাতন্ত্র দিবস", "date": "2026-01-26", "type": "General holiday", "typeBn": "সাধারণ ছুটি"},
+    {"id": "in_holi", "title": "Holi", "titleBn": "হোলি", "date": "2026-03-04", "type": "General holiday", "typeBn": "সাধারণ ছুটি"},
+    {"id": "in_independence", "title": "Independence Day", "titleBn": "স্বাধীনতা দিবস", "date": "2026-08-15", "type": "General holiday", "typeBn": "সাধারণ ছুটি"},
+    {"id": "in_gandhi", "title": "Gandhi Jayanti", "titleBn": "গান্ধী জয়ন্তী", "date": "2026-10-02", "type": "General holiday", "typeBn": "সাধারণ ছুটি"},
+    {"id": "in_diwali", "title": "Diwali", "titleBn": "দীপাবলি", "date": "2026-11-08", "type": "General holiday", "typeBn": "সাধারণ ছুটি"}
+  ],
+  "westBengal": [
+    {"id": "wb_noboborsho", "title": "Poila Boishakh", "titleBn": "পহেলা বৈশাখ", "date": "2026-04-15", "type": "State holiday", "typeBn": "রাজ্য ছুটি"},
+    {"id": "wb_durga", "title": "Durga Puja", "titleBn": "দুর্গাপূজা", "date": "2026-10-20", "type": "State holiday", "typeBn": "রাজ্য ছুটি"},
+    {"id": "wb_kali", "title": "Kali Puja", "titleBn": "কালীপূজা", "date": "2026-11-08", "type": "State holiday", "typeBn": "রাজ্য ছুটি"},
+    {"id": "wb_independence", "title": "Independence Day", "titleBn": "স্বাধীনতা দিবস", "date": "2026-08-15", "type": "General holiday", "typeBn": "সাধারণ ছুটি"}
+  ],
+  "tripura": [
+    {"id": "tr_kharchi", "title": "Kharchi Puja", "titleBn": "খারচি পূজা", "date": "2026-07-27", "type": "State holiday", "typeBn": "রাজ্য ছুটি"},
+    {"id": "tr_garia", "title": "Garia Puja", "titleBn": "গারিয়া পূজা", "date": "2026-04-21", "type": "State holiday", "typeBn": "রাজ্য ছুটি"},
+    {"id": "tr_independence", "title": "Independence Day", "titleBn": "স্বাধীনতা দিবস", "date": "2026-08-15", "type": "General holiday", "typeBn": "সাধারণ ছুটি"}
+  ]
+}

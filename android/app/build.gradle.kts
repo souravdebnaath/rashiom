@@ -66,6 +66,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("com.facebook.android:facebook-android-sdk:17.0.2")
     implementation("com.google.ads.mediation:facebook:6.21.0.3")
+    implementation("com.google.ads.mediation:ironsource:9.5.0.0")
 }
 
 flutter {

@@ -5,6 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_art.dart';
+import '../../../core/widgets/panjika_scaffold.dart';
+import '../../../core/theme/panjika_colors.dart';
 import '../../../core/widgets/rashiom_design.dart';
 import '../../home/presentation/widgets/rashiom_native_ad.dart';
 import '../../profile/data/models/user_profile.dart';
@@ -19,34 +22,44 @@ class ProfileScreen extends ConsumerWidget {
     final notifier = ref.read(profileProvider.notifier);
     final language = profile.language;
 
-    return Scaffold(
-      backgroundColor: rashiOmCream,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-          child: Column(
-            children: [
-              _Header(
-                language: language,
-                onEdit: () => _showEditProfileSheet(context, ref, profile),
+    return PanjikaPageScaffold(
+      title: AppLocalizations.tr('Settings', language),
+      actions: [
+        IconButton(
+          onPressed: () => _showEditProfileSheet(context, ref, profile),
+          icon: const Icon(Icons.edit_outlined, color: Colors.white),
+        ),
+      ],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Column(
+          children: [
+            _ProfileHero(profile: profile, language: language),
+            const SizedBox(height: 16),
+            const RashiOmNativeAd(height: 156),
+            const SizedBox(height: 22),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                AppLocalizations.tr('Personal Details', language),
+                style: AppTextStyles.body(
+                  color: PanjikaColors.ink,
+                ).copyWith(fontSize: 17, fontWeight: FontWeight.w900),
               ),
-              const SizedBox(height: 10),
-              _ProfileHero(profile: profile, language: language),
-              const SizedBox(height: 14),
-              const RashiOmNativeAd(height: 156),
-              const SizedBox(height: 18),
-              _MenuGroup(
-                children: [
-                  _MenuRow(
-                    icon: Icons.cake_outlined,
-                    title: AppLocalizations.tr('Birth Details', language),
-                    value: _birthDetails(profile),
-                  ),
-                  _MenuRow(
-                    icon: Icons.person_outline_rounded,
-                    title: AppLocalizations.tr('Gender', language),
-                    value: profile.gender,
-                  ),
+            ),
+            const SizedBox(height: 10),
+            _MenuGroup(
+              children: [
+                _MenuRow(
+                  icon: Icons.cake_outlined,
+                  title: AppLocalizations.tr('Birth Details', language),
+                  value: _birthDetails(profile),
+                ),
+                _MenuRow(
+                  icon: Icons.person_outline_rounded,
+                  title: AppLocalizations.tr('Gender', language),
+                  value: profile.gender,
+                ),
                   _MenuRow(
                     icon: Icons.location_city_outlined,
                     title: AppLocalizations.tr('Birth City', language),
@@ -83,8 +96,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -106,7 +118,7 @@ class ProfileScreen extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceLight,
+      backgroundColor: rashiOmCream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -174,8 +186,8 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         AppLocalizations.tr('Edit Profile', profile.language),
                         style: AppTextStyles.body(
-                          color: AppColors.onBackground,
-                        ).copyWith(fontWeight: FontWeight.w800, fontSize: 18),
+                          color: rashiOmInk,
+                        ).copyWith(fontWeight: FontWeight.w900, fontSize: 20),
                       ),
                       const SizedBox(height: 16),
                       _EditField(
@@ -209,6 +221,13 @@ class ProfileScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     selected: gender == item,
+                                    selectedColor: AppColors.goldLight,
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(color: rashiOmLine),
+                                    labelStyle: const TextStyle(
+                                      color: rashiOmInk,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                     onSelected: (_) =>
                                         setSheetState(() => gender = item),
                                   ),
@@ -251,28 +270,19 @@ class ProfileScreen extends ConsumerWidget {
                             'I don\'t know',
                             profile.language,
                           ),
-                          style: AppTextStyles.bodySmall(
-                            color: AppColors.cream,
-                          ),
+                          style: AppTextStyles.bodySmall(color: rashiOmInk),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: saving ? null : save,
-                          child: Text(
-                            saving
-                                ? AppLocalizations.tr(
-                                    'Saving',
-                                    profile.language,
-                                  )
-                                : AppLocalizations.tr(
-                                    'Save Changes',
-                                    profile.language,
-                                  ),
-                          ),
-                        ),
+                      GoldActionButton(
+                        icon: saving ? null : Icons.check_rounded,
+                        onPressed: saving ? null : save,
+                        label: saving
+                            ? AppLocalizations.tr('Saving', profile.language)
+                            : AppLocalizations.tr(
+                                'Save Changes',
+                                profile.language,
+                              ),
                       ),
                     ],
                   ),
@@ -317,14 +327,14 @@ Message:
     final logout = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
+        backgroundColor: rashiOmCream,
         title: Text(
           AppLocalizations.tr('Logout', language),
-          style: const TextStyle(color: AppColors.onBackground),
+          style: const TextStyle(color: rashiOmInk),
         ),
         content: Text(
           AppLocalizations.tr('Logout and restart onboarding?', language),
-          style: const TextStyle(color: AppColors.cream),
+          style: TextStyle(color: rashiOmInk.withValues(alpha: 0.72)),
         ),
         actions: [
           TextButton(
@@ -360,7 +370,7 @@ Message:
   ) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surfaceLight,
+      backgroundColor: rashiOmCream,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -393,7 +403,7 @@ Message:
                       child: Text(
                         code.toUpperCase(),
                         style: const TextStyle(
-                          color: AppColors.onBackground,
+                          color: rashiOmInk,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -402,7 +412,7 @@ Message:
                     title: Text(
                       AppLocalizations.languageName(code),
                       style: AppTextStyles.body(
-                        color: AppColors.onBackground,
+                        color: rashiOmInk,
                       ).copyWith(fontWeight: FontWeight.w700),
                     ),
                     trailing: code == selected
@@ -429,26 +439,29 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.chevron_left_rounded, color: rashiOmInk),
-        ),
-        Expanded(
-          child: Text(
-            AppLocalizations.tr('Profile', language),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body(
-              color: rashiOmInk,
-            ).copyWith(fontWeight: FontWeight.w700),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.chevron_left_rounded, color: rashiOmInk),
           ),
-        ),
-        IconButton(
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_square, color: rashiOmInk, size: 18),
-        ),
-      ],
+          Expanded(
+            child: Text(
+              AppLocalizations.tr('Profile', language),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.body(
+                color: rashiOmInk,
+              ).copyWith(fontWeight: FontWeight.w900, fontSize: 18),
+            ),
+          ),
+          IconButton(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, color: rashiOmInk, size: 21),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -461,42 +474,88 @@ class _ProfileHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 88,
-          height: 88,
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFB98B6A), Color(0xFFFFD1A7)],
+    return CreamCard(
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
+      radius: 24,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            right: -36,
+            top: -52,
+            child: Opacity(
+              opacity: 0.07,
+              child: Text(
+                profile.zodiacSign.symbol,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 164,
+                  height: 1,
+                ),
+              ),
             ),
-            border: Border.all(color: AppColors.gold.withValues(alpha: 0.42)),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: ClipOval(
-            child: Image.asset(profile.zodiacSign.iconAsset, fit: BoxFit.cover),
+          Column(
+            children: [
+              RashiIcon(
+                symbol: profile.zodiacSign.symbol,
+                assetPath: profile.zodiacSign.iconAsset,
+                size: 104,
+                filled: false,
+                foreground: AppColors.primary,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                profile.name,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.heading3(
+                  color: rashiOmInk,
+                ).copyWith(fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: rashiOmLine),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      profile.zodiacSign.symbol,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      AppLocalizations.zodiac(
+                        profile.zodiacSign.name,
+                        language,
+                      ),
+                      style: AppTextStyles.bodySmall(
+                        color: rashiOmInk,
+                      ).copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '• ${profile.zodiacSign.nameHindi}',
+                      style: AppTextStyles.caption(color: AppColors.mutedInk),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(profile.name, style: AppTextStyles.heading3(color: rashiOmInk)),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              profile.zodiacSign.symbol,
-              style: const TextStyle(color: AppColors.primary, fontSize: 18),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              AppLocalizations.zodiac(profile.zodiacSign.name, language),
-              style: AppTextStyles.bodySmall(color: Colors.black87),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -508,12 +567,9 @@ class _MenuGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.58),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: rashiOmLine),
-      ),
+    return CreamCard(
+      padding: EdgeInsets.zero,
+      radius: 20,
       child: Column(children: children),
     );
   }
@@ -534,12 +590,12 @@ class _EditField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      style: AppTextStyles.bodySmall(color: AppColors.onBackground),
+      style: AppTextStyles.bodySmall(color: rashiOmInk),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppColors.gold),
         filled: true,
-        fillColor: AppColors.background.withValues(alpha: 0.38),
+        fillColor: Colors.white.withValues(alpha: 0.72),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: AppColors.border),
@@ -593,7 +649,10 @@ class _EditActionRow extends StatelessWidget {
                 style: AppTextStyles.bodySmall(color: AppColors.onBackground),
               ),
             ),
-            Text(value, style: AppTextStyles.caption(color: AppColors.cream)),
+            Text(
+              value,
+              style: AppTextStyles.caption(color: AppColors.mutedInk),
+            ),
           ],
         ),
       ),
@@ -643,12 +702,14 @@ class _MenuRow extends StatelessWidget {
                 value,
                 style: AppTextStyles.caption(color: AppColors.subtitle),
               ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.onBackground,
-              size: 17,
-            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.mutedInk,
+                size: 17,
+              ),
+            ],
           ],
         ),
       ),

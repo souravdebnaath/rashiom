@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-const rashiOmCream = Color(0xFFFFFAF1);
-const rashiOmInk = Color(0xFF1D0B42);
-const rashiOmGold = Color(0xFFD98A00);
-const rashiOmLine = Color(0x33D98A00);
-const rashiOmPanel = Color(0xFF17002F);
+const rashiOmCream = AppColors.cream;
+const rashiOmInk = AppColors.ink;
+const rashiOmGold = AppColors.gold;
+const rashiOmLine = Color(0x33D99A24);
+const rashiOmPanel = AppColors.purpleDeep;
 
 class RashiOmLogo extends StatelessWidget {
   final double fontSize;
@@ -87,7 +88,12 @@ class RashiOmTopBar extends StatelessWidget {
           RashiOmLogo(fontSize: 31, light: dark),
           const Spacer(),
           IconButton(
-            onPressed: onShare ?? onBell ?? () {},
+            onPressed:
+                onShare ??
+                onBell ??
+                () {
+                  context.push('/notifications');
+                },
             icon: Icon(
               onShare == null
                   ? Icons.notifications_none_rounded
@@ -224,6 +230,178 @@ class DarkAstroPanel extends StatelessWidget {
         border: Border.all(color: AppColors.gold.withValues(alpha: 0.56)),
       ),
       child: child,
+    );
+  }
+}
+
+class GoldActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+
+  const GoldActionButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon = Icons.arrow_forward_rounded,
+    this.height = 54,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFD86B), Color(0xFFFFB51E)],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD99116)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33C77700),
+              blurRadius: 12,
+              offset: Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.button(
+                      color: rashiOmInk,
+                    ).copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
+                  if (icon != null) ...[
+                    const SizedBox(width: 14),
+                    Icon(icon, color: rashiOmInk, size: 23),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RashiOmSectionTitle extends StatelessWidget {
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final Color color;
+
+  const RashiOmSectionTitle({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+    this.color = rashiOmInk,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              color: color,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class ScoreRing extends StatelessWidget {
+  final int score;
+  final String label;
+  final double size;
+  final Color progressColor;
+  final bool dark;
+
+  const ScoreRing({
+    super.key,
+    required this.score,
+    this.label = 'Overall Score',
+    this.size = 108,
+    this.progressColor = AppColors.accent,
+    this.dark = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = dark ? Colors.white : rashiOmInk;
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.square(
+            dimension: size,
+            child: CircularProgressIndicator(
+              value: score.clamp(0, 100) / 100,
+              strokeWidth: 7,
+              strokeCap: StrokeCap.round,
+              backgroundColor: progressColor.withValues(alpha: 0.2),
+              valueColor: AlwaysStoppedAnimation(progressColor),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$score%',
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: size * .28,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: foreground.withValues(alpha: .78),
+                  fontSize: size * .085,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

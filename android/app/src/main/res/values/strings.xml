@@ -4,4 +4,6 @@
     <string name="facebook_app_id">1651670379237210</string>
     <string name="facebook_client_token">010cc25e48336a8e9822538529519384</string>
     <string name="default_notification_channel_name">Firebase Push</string>
+    <string name="live_wallpaper_name">RashiOm Live Wallpaper</string>
+    <string name="live_wallpaper_description">Animated devotional live wallpapers from RashiOm</string>
 </resources>

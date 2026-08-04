@@ -1,0 +1,29 @@
+[
+  {
+    "id": "solar_total_2026_08_12",
+    "title": "Total Solar Eclipse",
+    "titleBn": "পূর্ণগ্রাস সূর্যগ্রহণ",
+    "date": "2026-08-12",
+    "visibility": "Invisible in India",
+    "visibilityBn": "ভারতবর্ষে অদৃশ্য",
+    "description": "A total solar eclipse on August 12, 2026. Not visible from India."
+  },
+  {
+    "id": "lunar_partial_2026_08_28",
+    "title": "Partial Lunar Eclipse",
+    "titleBn": "আংশিক চন্দ্রগ্রহণ",
+    "date": "2026-08-28",
+    "visibility": "Visible in India",
+    "visibilityBn": "ভারতবর্ষে দৃশ্যমান",
+    "description": "Partial lunar eclipse visible from parts of India on August 28, 2026."
+  },
+  {
+    "id": "solar_annular_2026_02_17",
+    "title": "Annular Solar Eclipse",
+    "titleBn": "কন্দ্রগ্রাস সূর্যগ্রহণ",
+    "date": "2026-02-17",
+    "visibility": "Invisible in India",
+    "visibilityBn": "ভারতবর্ষে অদৃশ্য",
+    "description": "Annular solar eclipse on February 17, 2026. Not visible from India."
+  }
+]

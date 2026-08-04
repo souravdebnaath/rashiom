@@ -1,550 +1,323 @@
-import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/free_astrology_api_service.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_art.dart';
+import '../../../../core/widgets/rashiom_design.dart';
 import '../../../horoscope/data/models/daily_horoscope.dart';
 import '../../../horoscope/providers/horoscope_providers.dart';
 import '../../../profile/providers/profile_providers.dart';
 import 'rashiom_native_ad.dart';
 
-class DailyHoroscopeCard extends ConsumerWidget {
-  const DailyHoroscopeCard({super.key});
+/// Hero rashi card shown inside the purple home header, matching the
+/// reference: animated ring medallion, gold title + date + summary,
+/// and a centered yellow CTA at the bottom.
+class HomeHeroCard extends ConsumerStatefulWidget {
+  const HomeHeroCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final horoscope = ref.watch(todaysHoroscopeProvider);
-    final language = ref.watch(profileProvider).language;
+  ConsumerState<HomeHeroCard> createState() => _HomeHeroCardState();
+}
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          PurpleCosmicPanel(
-            height: 184,
-            padding: EdgeInsets.zero,
-            onTap: () => context.go('/horoscope'),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: 0,
-                  bottom: -10,
-                  child: Opacity(
-                    opacity: 0.24,
-                    child: SizedBox(
-                      width: 220,
-                      child: TempleSilhouette(height: 78),
+class _HomeHeroCardState extends ConsumerState<HomeHeroCard> {
+  final _cardKey = GlobalKey();
+
+  Future<void> _shareRashi({
+    required DailyHoroscope horoscope,
+    required String language,
+    required String title,
+  }) async {
+    try {
+      final box = context.findRenderObject() as RenderBox?;
+      final sharePositionOrigin = box == null
+          ? null
+          : box.localToGlobal(Offset.zero) & box.size;
+      await SchedulerBinding.instance.endOfFrame;
+      final boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      if (boundary.debugNeedsPaint) {
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await SchedulerBinding.instance.endOfFrame;
+      }
+      final image = await boundary.toImage(pixelRatio: 3);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final bytes = byteData?.buffer.asUint8List();
+      if (bytes == null) return;
+
+      final directory = await getTemporaryDirectory();
+      final file = File(
+        '${directory.path}/rashiom_${horoscope.sign.name.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+
+      final prediction = AppLocalizations.tr(horoscope.prediction, language);
+      const playStoreLink =
+          'https://play.google.com/store/apps/details?id=com.rashiom.dailyrashifal';
+      final text =
+          '$title\n\n$prediction\n\nGet your Rashi free:\n$playStoreLink';
+
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          title: 'RashiOm',
+          subject: title,
+          text: text,
+          files: [XFile(file.path, mimeType: 'image/png')],
+          fileNameOverrides: ['rashiom_${horoscope.sign.name}.png'],
+          sharePositionOrigin: sharePositionOrigin,
+        ),
+      );
+      if (result.status == ShareResultStatus.unavailable) {
+        await SharePlus.instance.share(
+          ShareParams(
+            title: 'RashiOm',
+            subject: title,
+            text: text,
+            sharePositionOrigin: sharePositionOrigin,
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Rashi share failed: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.tr('Unable to share right now', language),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final horoscope = ref.watch(todaysHoroscopeProvider);
+    final apiForecast = ref.watch(dailyLuckyForecastProvider).valueOrNull;
+    final language = ref.watch(profileProvider).language;
+    final dateLabel = DateFormat('d MMMM yyyy, EEEE').format(horoscope.date);
+    final title =
+        '${AppLocalizations.zodiac(horoscope.sign.name, language)} '
+        '${AppLocalizations.tr('Rashi', language)}';
+    final predictionText = (apiForecast?.prediction.trim().isNotEmpty == true)
+        ? apiForecast!.prediction.trim()
+        : horoscope.prediction;
+
+    return RepaintBoundary(
+      key: _cardKey,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF3A0A66), Color(0xFF1C0338), Color(0xFF2E0754)],
+          ),
+          border: Border.all(color: AppColors.gold.withValues(alpha: .58)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .30),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            children: [
+              // Faint zodiac-wheel watermark on the right edge.
+              Positioned(
+                right: -34,
+                bottom: -18,
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.gold.withValues(alpha: .14),
+                      width: 14,
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 8,
-                  top: 22,
-                  child: _LiveRashiMedallion(
-                    assetPath: horoscope.sign.iconAsset,
-                    size: 108,
-                  ),
+              ),
+              Positioned(
+                right: 6,
+                bottom: 16,
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: AppColors.gold.withValues(alpha: .16),
+                  size: 30,
                 ),
-                Positioned(
-                  right: 8,
-                  top: 28,
-                  child: Opacity(
-                    opacity: 0.10,
-                    child: ZodiacWheelArt(
-                      size: 96,
-                      baseColor: Colors.transparent,
-                      lineColor: AppColors.gold,
-                      symbolColor: AppColors.gold,
-                      filled: false,
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.white.withValues(alpha: .12),
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _shareRashi(
+                      horoscope: horoscope,
+                      language: language,
+                      title: title,
+                    ),
+                    child: const SizedBox.square(
+                      dimension: 32,
+                      child: Icon(
+                        Icons.ios_share_rounded,
+                        color: Color(0xFFFFD76A),
+                        size: 18,
+                      ),
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 156,
-                  right: 18,
-                  top: 28,
-                  bottom: 22,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.gold.withValues(alpha: 0.24),
-                          ),
-                        ),
-                        child: Text(
-                          AppLocalizations.tr('Your Moon Rashi', language),
-                          style: AppTextStyles.caption(
-                            color: AppColors.gold,
-                          ).copyWith(fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        AppLocalizations.zodiac(horoscope.sign.name, language),
-                        style: AppTextStyles.heading1(
-                          color: AppColors.onBackground,
-                        ).copyWith(fontSize: 28, height: 1.0),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        horoscope.sign.name,
-                        style: AppTextStyles.heading3(color: AppColors.gold),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AppLocalizations.tr('Birth chart based', language),
-                        style: AppTextStyles.bodySmall(
-                          color: Colors.white.withValues(alpha: 0.88),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        height: 1,
-                        width: 112,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.gold.withValues(alpha: 0),
-                              AppColors.gold,
-                              AppColors.gold.withValues(alpha: 0),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 44, 12),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _Medallion(asset: horoscope.sign.iconAsset),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFFFD76A),
+                                  fontSize: 21,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                dateLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .78),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                AppLocalizations.tr(predictionText, language),
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .90),
+                                  fontSize: 11,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFFFFE27A),
+                                      Color(0xFFFFC229),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFE0A413),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: .22,
+                                      ),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => context.go('/horoscope'),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            AppLocalizations.tr(
+                                              'Read full horoscope',
+                                              language,
+                                            ),
+                                            style: const TextStyle(
+                                              color: rashiOmInk,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          const Icon(
+                                            Icons.arrow_forward_rounded,
+                                            color: rashiOmInk,
+                                            size: 15,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: AppColors.gold,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.tr(horoscope.mood, language),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption(
-                                color: Colors.white.withValues(alpha: 0.86),
-                              ).copyWith(fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const RashiOmNativeAd(),
-          const SizedBox(height: 14),
-          _RashifalSlider(
-            horoscope: horoscope,
-            language: language,
-            prediction: _shortRashifal(horoscope),
-            doText: _shortDo(horoscope),
-            avoidText: _shortAvoid(horoscope),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _shortRashifal(DailyHoroscope horoscope) {
-    if (horoscope.sign.name == 'Leo') {
-      return 'Move with confidence today. Finish one important task, speak warmly, and avoid ego in any discussion.';
-    }
-    final firstSentence = horoscope.prediction.split('.').first.trim();
-    return '$firstSentence.';
-  }
-
-  String _shortDo(DailyHoroscope horoscope) {
-    if (horoscope.sign.name == 'Leo') return 'Use confidence with humility.';
-    return horoscope.advice.split('.').first.trim();
-  }
-
-  String _shortAvoid(DailyHoroscope horoscope) {
-    if (horoscope.sign.name == 'Leo') return 'Do not react with ego.';
-    return horoscope.dont.split('.').first.trim();
-  }
-}
-
-class _RashifalSlider extends StatelessWidget {
-  final DailyHoroscope horoscope;
-  final String language;
-  final String prediction;
-  final String doText;
-  final String avoidText;
-
-  const _RashifalSlider({
-    required this.horoscope,
-    required this.language,
-    required this.prediction,
-    required this.doText,
-    required this.avoidText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cards = [
-      (
-        'Personal',
-        _localizedCardText('Personal', language, horoscope, prediction),
-        Icons.auto_awesome_rounded,
-        AppColors.gold,
-      ),
-      (
-        'Love',
-        _localizedCardText('Love', language, horoscope, horoscope.advice),
-        Icons.favorite_rounded,
-        AppColors.rose,
-      ),
-      (
-        'Career',
-        _localizedCardText('Career', language, horoscope, doText),
-        Icons.work_rounded,
-        AppColors.royalBlue,
-      ),
-      (
-        'Health',
-        _localizedCardText(
-          'Health',
-          language,
-          horoscope,
-          'Protect your energy.',
-        ),
-        Icons.health_and_safety_rounded,
-        AppColors.mint,
-      ),
-      (
-        'Avoid',
-        _localizedCardText('Avoid', language, horoscope, avoidText),
-        Icons.block_rounded,
-        AppColors.rose,
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Image.asset('assets/today.png', width: 44, height: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppLocalizations.tr('Today Insights', language),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.heading2(
-                      color: AppColors.onBackground,
-                    ).copyWith(fontSize: 24, height: 1.02),
-                  ),
-                  const SizedBox(height: 4),
-                  const _DateTimeLine(),
-                ],
-              ),
-            ),
-            _EnergyBadge(rating: horoscope.rating),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 244,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final cardWidth = (constraints.maxWidth * 0.72).clamp(
-                252.0,
-                278.0,
-              );
-              final itemCount = cards.length + (cards.length ~/ 2);
-              return ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: itemCount,
-                separatorBuilder: (context, index) => const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  if ((index + 1) % 3 == 0) {
-                    return SizedBox(
-                      width: cardWidth,
-                      child: const RashiOmNativeAd.feedCompact(),
-                    );
-                  }
-                  final cardIndex = index - ((index + 1) ~/ 3);
-                  final card = cards[cardIndex];
-                  return SizedBox(
-                    width: cardWidth,
-                    child: _RashifalSlideCard(
-                      title: AppLocalizations.tr(card.$1, language),
-                      text: AppLocalizations.tr(card.$2, language),
-                      seeMore: AppLocalizations.tr('See More', language),
-                      icon: card.$3,
-                      color: card.$4,
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var index = 0; index < cards.length; index++)
-              Container(
-                width: index == 0 ? 28 : 20,
-                height: 6,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  color: index == 0
-                      ? AppColors.purpleGlow
-                      : AppColors.subtitle.withValues(alpha: 0.34),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  String _localizedCardText(
-    String section,
-    String language,
-    DailyHoroscope horoscope,
-    String fallback,
-  ) {
-    if (language == 'bn') {
-      return switch (section) {
-        'Personal' =>
-          'আজ নিজের সিদ্ধান্তে স্থির থাকুন। গুরুত্বপূর্ণ কথা পরিষ্কারভাবে বললে সম্পর্ক ও কাজে ভালো সাড়া পাবেন।',
-        'Love' =>
-          'প্রিয় মানুষের সঙ্গে নরমভাবে কথা বলুন। ছোট যত্ন, একটি মেসেজ বা সময় দেওয়া সম্পর্ককে আরও উষ্ণ করবে।',
-        'Career' =>
-          'কাজে মনোযোগ ধরে রাখুন। অসমাপ্ত একটি কাজ শেষ করলে আত্মবিশ্বাস বাড়বে এবং নতুন সুযোগের দরজা খুলবে।',
-        'Health' =>
-          'শরীরের শক্তি বাঁচিয়ে চলুন। পর্যাপ্ত জল, হালকা হাঁটা এবং কম চাপ আজ আপনার জন্য শুভ।',
-        'Avoid' =>
-          'তাড়াহুড়ো করে প্রতিক্রিয়া দেবেন না। অহংকার বা অতিরিক্ত চিন্তা থেকে দূরে থাকলে দিন সহজ হবে।',
-        _ => fallback,
-      };
-    }
-    if (language == 'hi') {
-      return switch (section) {
-        'Personal' =>
-          'आज अपने निर्णय पर भरोसा रखें। साफ और शांत बात करने से रिश्तों और काम दोनों में अच्छा असर दिखेगा।',
-        'Love' =>
-          'प्रिय व्यक्ति से नरमी से बात करें। थोड़ा समय, एक संदेश या छोटी देखभाल संबंधों में गर्माहट लाएगी।',
-        'Career' =>
-          'काम में ध्यान बनाए रखें। एक अधूरा काम पूरा करने से आत्मविश्वास बढ़ेगा और नया अवसर मिल सकता है।',
-        'Health' =>
-          'ऊर्जा संभालकर चलें। पानी, हल्की सैर और कम तनाव आज आपके लिए शुभ रहेगा।',
-        'Avoid' =>
-          'जल्दबाज़ी में प्रतिक्रिया न दें। अहंकार और अधिक सोच से दूर रहेंगे तो दिन सरल रहेगा।',
-        _ => fallback,
-      };
-    }
-    return switch (section) {
-      'Personal' =>
-        '${fallback.replaceAll(RegExp(r'\\s+'), ' ').trim()} Stay steady, speak clearly, and choose one meaningful action before the day ends.',
-      'Love' =>
-        'Warm words matter today. Make time for one honest conversation and let small gestures do the healing.',
-      'Career' =>
-        '${fallback.replaceAll(RegExp(r'\\s+'), ' ').trim()} Keep your focus narrow and finish the task that brings the most visible progress.',
-      'Health' =>
-        'Protect your energy with a calmer rhythm. Hydrate, stretch, and avoid carrying everyone else’s stress as your own.',
-      'Avoid' =>
-        '${fallback.replaceAll(RegExp(r'\\s+'), ' ').trim()} Pause before reacting, especially if pride or impatience starts guiding the moment.',
-      _ => fallback,
-    };
-  }
-}
-
-class _RashifalSlideCard extends StatelessWidget {
-  final String title;
-  final String text;
-  final String seeMore;
-  final IconData icon;
-  final Color color;
-
-  const _RashifalSlideCard({
-    required this.title,
-    required this.text,
-    required this.seeMore,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 15, 15, 13),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceLight.withValues(alpha: 0.96),
-            AppColors.purpleMid.withValues(alpha: 0.92),
-            AppColors.background.withValues(alpha: 0.96),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.38)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.gold.withValues(alpha: 0.12),
-            blurRadius: 26,
-            offset: const Offset(0, 14),
-          ),
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.16),
-            blurRadius: 34,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -22,
-            top: -26,
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    color.withValues(alpha: 0.22),
-                    AppColors.gold.withValues(alpha: 0.08),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            color.withValues(alpha: 0.95),
-                            AppColors.champagne.withValues(alpha: 0.84),
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.18),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Icon(icon, color: AppColors.background, size: 20),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.heading2(
-                          color: AppColors.onBackground,
-                        ).copyWith(fontSize: 21, height: 1.05),
-                      ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: Text(
-                    text,
-                    maxLines: 7,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        AppTextStyles.body(
-                          color: AppColors.cream.withValues(alpha: 0.92),
-                        ).copyWith(
-                          fontSize: 14,
-                          height: 1.24,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => GoRouter.of(context).go('/horoscope'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.gold,
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                    label: Text(
-                      seeMore,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body(color: AppColors.gold).copyWith(
-                        fontWeight: FontWeight.w900,
-                        decoration: TextDecoration.underline,
-                        decorationColor: AppColors.gold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _LiveRashiMedallion extends StatefulWidget {
-  final String assetPath;
-  final double size;
+class _Medallion extends StatefulWidget {
+  final String asset;
 
-  const _LiveRashiMedallion({required this.assetPath, required this.size});
+  const _Medallion({required this.asset});
 
   @override
-  State<_LiveRashiMedallion> createState() => _LiveRashiMedallionState();
+  State<_Medallion> createState() => _MedallionState();
 }
 
-class _LiveRashiMedallionState extends State<_LiveRashiMedallion>
+class _MedallionState extends State<_Medallion>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
@@ -553,7 +326,7 @@ class _LiveRashiMedallionState extends State<_LiveRashiMedallion>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 18),
+      duration: const Duration(seconds: 12),
     )..repeat();
   }
 
@@ -565,27 +338,370 @@ class _LiveRashiMedallionState extends State<_LiveRashiMedallion>
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: SizedBox.square(
-        dimension: widget.size + 34,
-        child: Stack(
-          alignment: Alignment.center,
+    return SizedBox.square(
+      dimension: 94,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          RotationTransition(
+            turns: _controller,
+            child: Image.asset(
+              'assets/ring_centered.png',
+              width: 94,
+              height: 94,
+              fit: BoxFit.contain,
+            ),
+          ),
+          SizedBox.square(
+            dimension: 66,
+            child: ClipOval(
+              child: Image.asset(widget.asset, fit: BoxFit.cover),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cream-area sections: key life areas metrics and do/don't guidance.
+class DailyHoroscopeCard extends ConsumerWidget {
+  const DailyHoroscopeCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final horoscope = ref.watch(todaysHoroscopeProvider);
+    final language = ref.watch(profileProvider).language;
+    final apiForecast = ref.watch(dailyLuckyForecastProvider);
+    final forecast = apiForecast.valueOrNull;
+    final lifeAreas = forecast?.lifeAreas ?? const [];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          _LifeMetrics(
+            areas: lifeAreas,
+            language: language,
+            hasError: apiForecast.hasError,
+          ),
+          const SizedBox(height: 16),
+          _GuidancePanels(
+            horoscope: horoscope,
+            language: language,
+            adviceItems: forecast?.adviceItems ?? const [],
+            dontItems: forecast?.dontItems ?? const [],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LifeMetrics extends StatelessWidget {
+  final List<LifeAreaForecast> areas;
+  final String language;
+  final bool hasError;
+
+  const _LifeMetrics({
+    required this.areas,
+    required this.language,
+    required this.hasError,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = areas
+        .where((area) => area.detail.trim().isNotEmpty)
+        .map((area) => _LifeAreaCardData.fromForecast(area, language))
+        .toList();
+
+    return Column(
+      children: [
+        Row(
           children: [
-            ClipOval(
-              child: Image.asset(
-                widget.assetPath,
-                width: widget.size - 34,
-                height: widget.size - 34,
-                fit: BoxFit.cover,
+            Expanded(
+              child: Text(
+                AppLocalizations.tr('Key Life Areas', language),
+                style: const TextStyle(
+                  color: rashiOmInk,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
-            RotationTransition(
-              turns: _controller,
-              child: Image.asset(
-                'assets/ring_home_circle.png',
-                width: widget.size + 34,
-                height: widget.size + 34,
-                fit: BoxFit.contain,
+            TextButton(
+              onPressed: () => context.go('/horoscope'),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                '${AppLocalizations.tr('See all', language)} →',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cardWidth = (constraints.maxWidth * .72).clamp(228.0, 270.0);
+            return SizedBox(
+              height: 172,
+              child: cards.isEmpty
+                  ? _LifeAreaLoadingRow(
+                      width: cardWidth,
+                      hasError: hasError,
+                      language: language,
+                    )
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      clipBehavior: Clip.none,
+                      itemCount: cards.length + (cards.length ~/ 2),
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        if ((index + 1) % 3 == 0) {
+                          return SizedBox(
+                            width: cardWidth,
+                            child: const _LifeAreaNativeAdCard(),
+                          );
+                        }
+                        final cardIndex = index - (index ~/ 3);
+                        return SizedBox(
+                          width: cardWidth,
+                          child: _LifeAreaCard(
+                            data: cards[cardIndex],
+                            language: language,
+                          ),
+                        );
+                      },
+                    ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _LifeAreaCardData {
+  final String label;
+  final IconData icon;
+  final String assetPath;
+  final String detail;
+
+  const _LifeAreaCardData({
+    required this.label,
+    required this.icon,
+    required this.assetPath,
+    required this.detail,
+  });
+
+  factory _LifeAreaCardData.fromForecast(
+    LifeAreaForecast forecast,
+    String language,
+  ) {
+    final detail = _localizedLifeAreaDetail(forecast, language);
+    return switch (forecast.key) {
+      'Career' => _LifeAreaCardData(
+        label: 'Career',
+        icon: Icons.work_outline_rounded,
+        assetPath: 'assets/cards/career.png',
+        detail: detail,
+      ),
+      'Finance' => _LifeAreaCardData(
+        label: 'Finance',
+        icon: Icons.currency_rupee_rounded,
+        assetPath: 'assets/cards/work.png',
+        detail: detail,
+      ),
+      'Love' => _LifeAreaCardData(
+        label: 'Love',
+        icon: Icons.favorite_rounded,
+        assetPath: 'assets/cards/love.png',
+        detail: detail,
+      ),
+      'Health' => _LifeAreaCardData(
+        label: 'Health',
+        icon: Icons.monitor_heart_outlined,
+        assetPath: 'assets/cards/health.png',
+        detail: detail,
+      ),
+      _ => _LifeAreaCardData(
+        label: forecast.key,
+        icon: Icons.auto_awesome_rounded,
+        assetPath: 'assets/cards/career.png',
+        detail: detail,
+      ),
+    };
+  }
+}
+
+String _localizedLifeAreaDetail(LifeAreaForecast forecast, String language) {
+  if (language == 'en') return forecast.detail;
+
+  final area = AppLocalizations.tr(forecast.key, language);
+  final quality = switch (forecast.score) {
+    >= 76 => AppLocalizations.tr('Very good', language),
+    >= 56 => AppLocalizations.tr('Good', language),
+    _ => AppLocalizations.tr('Average', language),
+  };
+
+  return switch (language) {
+    'hi' =>
+      'आज $area में संकेत $quality हैं। शांत मन से फैसले लें, जरूरी बातचीत साफ रखें और छोटे सुधारों पर ध्यान दें।',
+    'bn' =>
+      'আজ $area ক্ষেত্রে ইঙ্গিত $quality। শান্তভাবে সিদ্ধান্ত নিন, কথা পরিষ্কার রাখুন এবং ছোট উন্নতির দিকে মন দিন।',
+    'mr' =>
+      'आज $area मध्ये संकेत $quality आहेत. शांतपणे निर्णय घ्या, संवाद स्पष्ट ठेवा आणि छोट्या सुधारणांवर लक्ष द्या.',
+    'gu' =>
+      'આજે $area માટે સંકેત $quality છે. શાંતિથી નિર્ણય લો, વાતચીત સ્પષ્ટ રાખો અને નાના સુધારાઓ પર ધ્યાન આપો.',
+    'ta' =>
+      'இன்று $area பகுதியில் நிலை $quality. அமைதியாக முடிவு செய்து, பேச்சை தெளிவாக வைத்துக் கொண்டு சிறிய முன்னேற்றங்களில் கவனம் கொடுங்கள்.',
+    'te' =>
+      'ఈ రోజు $area విషయంలో సూచన $quality. ప్రశాంతంగా నిర్ణయాలు తీసుకుని, మాటలను స్పష్టంగా ఉంచి చిన్న మెరుగుదలలపై దృష్టి పెట్టండి.',
+    'kn' =>
+      'ಇಂದು $area ವಿಷಯದಲ್ಲಿ ಸೂಚನೆ $quality. ಶಾಂತವಾಗಿ ನಿರ್ಧಾರ ಮಾಡಿ, ಮಾತನ್ನು ಸ್ಪಷ್ಟವಾಗಿರಿಸಿ ಸಣ್ಣ ಸುಧಾರಣೆಗಳಿಗೆ ಗಮನ ಕೊಡಿ.',
+    'ml' =>
+      'ഇന്ന് $area മേഖലയിൽ സൂചന $quality ആണ്. ശാന്തമായി തീരുമാനിച്ച്, സംസാരണം വ്യക്തമായി സൂക്ഷിച്ച് ചെറിയ പുരോഗതികളിൽ ശ്രദ്ധിക്കുക.',
+    'pa' =>
+      'ਅੱਜ $area ਵਿੱਚ ਸੰਕੇਤ $quality ਹਨ। ਸ਼ਾਂਤੀ ਨਾਲ ਫੈਸਲੇ ਕਰੋ, ਗੱਲਬਾਤ ਸਾਫ ਰੱਖੋ ਅਤੇ ਛੋਟੇ ਸੁਧਾਰਾਂ ਤੇ ਧਿਆਨ ਦਿਓ।',
+    'or' =>
+      'ଆଜି $area ରେ ସଙ୍କେତ $quality ଅଛି। ଶାନ୍ତ ଭାବେ ନିଷ୍ପତ୍ତି ନିଅନ୍ତୁ, କଥା ସ୍ପଷ୍ଟ ରଖନ୍ତୁ ଓ ଛୋଟ ସୁଧାର ଉପରେ ଧ୍ୟାନ ଦିଅନ୍ତୁ।',
+    _ => forecast.detail,
+  };
+}
+
+const _lifeAreaPlaceholders = [
+  _LifeAreaCardData(
+    label: 'Career',
+    icon: Icons.work_outline_rounded,
+    assetPath: 'assets/cards/career.png',
+    detail: '',
+  ),
+  _LifeAreaCardData(
+    label: 'Finance',
+    icon: Icons.currency_rupee_rounded,
+    assetPath: 'assets/cards/work.png',
+    detail: '',
+  ),
+  _LifeAreaCardData(
+    label: 'Love',
+    icon: Icons.favorite_rounded,
+    assetPath: 'assets/cards/love.png',
+    detail: '',
+  ),
+  _LifeAreaCardData(
+    label: 'Health',
+    icon: Icons.monitor_heart_outlined,
+    assetPath: 'assets/cards/health.png',
+    detail: '',
+  ),
+];
+
+class _LifeAreaBackground extends StatelessWidget {
+  final String assetPath;
+
+  const _LifeAreaBackground({required this.assetPath});
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.scale(
+      scale: 1.12,
+      child: Image.asset(assetPath, fit: BoxFit.cover),
+    );
+  }
+}
+
+class _LifeAreaCard extends StatelessWidget {
+  final _LifeAreaCardData data;
+  final String language;
+
+  const _LifeAreaCard({required this.data, required this.language});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: rashiOmInk.withValues(alpha: .04),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _LifeAreaBackground(assetPath: data.assetPath),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .20),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .66),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(data.icon, color: rashiOmInk, size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.tr(data.label, language),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: rashiOmInk,
+                            fontSize: 17,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: _AutoFitMultilineText(
+                      data.detail,
+                      style: const TextStyle(
+                        color: rashiOmInk,
+                        fontSize: 12.8,
+                        height: 1.28,
+                        fontWeight: FontWeight.w800,
+                        shadows: [
+                          Shadow(
+                            color: Colors.white,
+                            blurRadius: 8,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -595,54 +711,202 @@ class _LiveRashiMedallionState extends State<_LiveRashiMedallion>
   }
 }
 
-class _DateTimeLine extends StatefulWidget {
-  const _DateTimeLine();
+class _LifeAreaNativeAdCard extends StatelessWidget {
+  const _LifeAreaNativeAdCard();
 
   @override
-  State<_DateTimeLine> createState() => _DateTimeLineState();
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: rashiOmInk.withValues(alpha: .04),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: const [
+            _LifeAreaBackground(assetPath: 'assets/cards/work.png'),
+            DecoratedBox(decoration: BoxDecoration(color: Color(0x36FFFFFF))),
+            RashiOmNativeAd(
+              adUnitId: RashiOmNativeAd.recyclerNativeAdUnitId,
+              height: 172,
+              layout: 'lifeCard',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _DateTimeLineState extends State<_DateTimeLine> {
-  late DateTime _now;
-  Timer? _timer;
+class _AutoFitMultilineText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _AutoFitMultilineText(this.text, {required this.style});
 
   @override
-  void initState() {
-    super.initState();
-    _now = DateTime.now();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) {
-        setState(() => _now = DateTime.now());
-      }
-    });
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Align(
+          alignment: Alignment.topLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              child: Text(
+                text,
+                softWrap: true,
+                overflow: TextOverflow.clip,
+                style: style,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LifeAreaLoadingRow extends StatelessWidget {
+  final double width;
+  final bool hasError;
+  final String language;
+
+  const _LifeAreaLoadingRow({
+    required this.width,
+    required this.hasError,
+    required this.language,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      clipBehavior: Clip.none,
+      itemCount: _lifeAreaPlaceholders.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 10),
+      itemBuilder: (context, index) {
+        final data = _lifeAreaPlaceholders[index];
+        return SizedBox(
+          width: width,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _LifeAreaBackground(assetPath: data.assetPath),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .32),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .60),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(data.icon, color: rashiOmInk, size: 20),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.tr(data.label, language),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: rashiOmInk,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GuidancePanels extends StatelessWidget {
+  final DailyHoroscope horoscope;
+  final String language;
+  final List<String> adviceItems;
+  final List<String> dontItems;
+
+  const _GuidancePanels({
+    required this.horoscope,
+    required this.language,
+    this.adviceItems = const [],
+    this.dontItems = const [],
+  });
+
+  List<String> _bullets(String text) {
+    final cleaned = AppLocalizations.tr(text, language).trim();
+    final parts = cleaned
+        .split(RegExp(r'[.।!;]'))
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return [cleaned];
+    return parts.take(4).toList();
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+  List<String> _items(List<String> apiItems, String fallback) {
+    final cleaned = apiItems
+        .map((item) => AppLocalizations.tr(item, language).trim())
+        .where((item) => item.isNotEmpty)
+        .take(4)
+        .toList();
+    if (cleaned.isNotEmpty) return cleaned;
+    return _bullets(fallback);
   }
 
   @override
   Widget build(BuildContext context) {
-    final date = MaterialLocalizations.of(context).formatMediumDate(_now);
-    final time = TimeOfDay.fromDateTime(_now).format(context);
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.calendar_month_rounded,
-          color: AppColors.subtitle.withValues(alpha: 0.92),
-          size: 13,
-        ),
-        const SizedBox(width: 4),
         Expanded(
-          child: Text(
-            '$date • $time',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.caption(
-              color: AppColors.subtitle,
-            ).copyWith(fontWeight: FontWeight.w700),
+          child: _GuidanceCard(
+            title: AppLocalizations.tr('What to do today', language),
+            items: _items(adviceItems, horoscope.advice),
+            positive: true,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _GuidanceCard(
+            title: AppLocalizations.tr('What not to do today', language),
+            items: _items(dontItems, horoscope.dont),
+            positive: false,
           ),
         ),
       ],
@@ -650,37 +914,71 @@ class _DateTimeLineState extends State<_DateTimeLine> {
   }
 }
 
-class _EnergyBadge extends StatelessWidget {
-  final double rating;
+class _GuidanceCard extends StatelessWidget {
+  final String title;
+  final List<String> items;
+  final bool positive;
 
-  const _EnergyBadge({required this.rating});
+  const _GuidanceCard({
+    required this.title,
+    required this.items,
+    required this.positive,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final percent = (rating / 5).clamp(0.0, 1.0);
-    final color = percent >= 0.75
-        ? AppColors.mint
-        : percent >= 0.45
-        ? AppColors.saffron
-        : AppColors.rose;
-    return SizedBox(
-      width: 54,
-      height: 54,
-      child: Stack(
-        alignment: Alignment.center,
+    final color = positive ? AppColors.mint : AppColors.rose;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 134),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: .16), Colors.white],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: .18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircularProgressIndicator(
-            value: percent,
-            strokeWidth: 5,
-            backgroundColor: Colors.white.withValues(alpha: 0.13),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
           Text(
-            '${(percent * 100).round()}',
-            style: AppTextStyles.caption(
-              color: AppColors.onBackground,
-            ).copyWith(fontWeight: FontWeight.w900),
+            title,
+            style: TextStyle(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
           ),
+          const SizedBox(height: 10),
+          for (final item in items) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  positive ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                  color: color,
+                  size: 15,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item,
+                    maxLines: 3,
+                    overflow: TextOverflow.clip,
+                    style: const TextStyle(
+                      color: rashiOmInk,
+                      fontSize: 11.6,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+          ],
         ],
       ),
     );

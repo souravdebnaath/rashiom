@@ -17,8 +17,13 @@ class Panchang {
   final String abhijitMuhuratEnd;
   final String moonSign;
   final String sunSign;
+  final String solarSunSign;
+  final double solarSunDegree;
   final String paksha;
   final String lunarMonth;
+  final int tithiNumber;
+  final int lunarDay;
+  final int? vikramSamvat;
   final String weekday;
 
   const Panchang({
@@ -40,8 +45,13 @@ class Panchang {
     required this.abhijitMuhuratEnd,
     required this.moonSign,
     required this.sunSign,
+    required this.solarSunSign,
+    required this.solarSunDegree,
     required this.paksha,
     required this.lunarMonth,
+    required this.tithiNumber,
+    required this.lunarDay,
+    this.vikramSamvat,
     required this.weekday,
   });
 

@@ -391,6 +391,7 @@ class FestivalGlyph extends StatelessWidget {
   final FestivalType type;
   final double size;
   final bool framed;
+  final bool useNetworkImage;
 
   const FestivalGlyph({
     super.key,
@@ -398,6 +399,7 @@ class FestivalGlyph extends StatelessWidget {
     required this.type,
     this.size = 58,
     this.framed = false,
+    this.useNetworkImage = true,
   });
 
   @override
@@ -407,8 +409,9 @@ class FestivalGlyph extends StatelessWidget {
     final glyph = Container(
       width: size,
       height: size,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.18),
+        shape: BoxShape.circle,
         gradient: RadialGradient(colors: style.colors),
         boxShadow: framed
             ? [
@@ -423,18 +426,15 @@ class FestivalGlyph extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (imageUrl.isNotEmpty)
+          if (useNetworkImage && imageUrl.isNotEmpty)
             Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(size * 0.18),
-                child: Transform.scale(
-                  scale: 1.18,
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        _FestivalIconFallback(style: style, size: size),
-                  ),
+              child: Transform.scale(
+                scale: 1.12,
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      _FestivalIconFallback(style: style, size: size),
                 ),
               ),
             )
@@ -455,8 +455,9 @@ class FestivalGlyph extends StatelessWidget {
       width: size,
       height: size,
       padding: EdgeInsets.all(size * 0.006),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.20),
+        shape: BoxShape.circle,
         border: Border.all(
           color: AppColors.gold.withValues(alpha: 0.12),
           width: 0.6,
@@ -518,6 +519,25 @@ class FestivalGlyph extends StatelessWidget {
         Color(0xFF8A5CFF),
       ], AppColors.background);
     }
+    if (type == FestivalType.eclipse ||
+        lower.contains('eclipse') ||
+        lower.contains('grahan')) {
+      final isSolar = lower.contains('solar') || lower.contains('surya');
+      return _FestivalGlyphStyle(
+        isSolar ? Icons.brightness_6_rounded : Icons.dark_mode_rounded,
+        const [Color(0xFFDDD5FF), Color(0xFF44306F), Color(0xFF08051E)],
+        Colors.white,
+      );
+    }
+    if (type == FestivalType.holiday ||
+        lower.contains('holiday') ||
+        lower.contains('jayanti')) {
+      return const _FestivalGlyphStyle(Icons.event_available_rounded, [
+        Color(0xFFFFF4B8),
+        Color(0xFFFFB84D),
+        Color(0xFF2D6A4F),
+      ], AppColors.background);
+    }
     if (lower.contains('ekadashi') || type == FestivalType.fasting) {
       return const _FestivalGlyphStyle(Icons.self_improvement_rounded, [
         Color(0xFFE8FFF4),
@@ -550,7 +570,7 @@ class _FestivalIconFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.22),
+        shape: BoxShape.circle,
         gradient: RadialGradient(colors: style.colors),
       ),
       child: Stack(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../localization/app_localizations.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'panjika_colors.dart';
 
 class AppTheme {
   AppTheme._();
@@ -14,14 +15,15 @@ class AppTheme {
     AppTextStyles.fontFamily = AppLocalizations.fontFamilyFor(language);
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.dark(
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: PanjikaColors.pageBg,
+      colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         secondary: AppColors.secondary,
         tertiary: AppColors.accent,
         surface: AppColors.surfaceLight,
         error: AppColors.error,
+        onPrimary: Colors.white,
         onSurface: AppColors.onSurface,
       ),
       textTheme: TextTheme(
@@ -38,12 +40,12 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         titleTextStyle: AppTextStyles.body(
-          color: AppColors.onBackground,
+          color: AppColors.ink,
         ).copyWith(fontWeight: FontWeight.w600),
-        iconTheme: const IconThemeData(color: AppColors.onBackground),
+        iconTheme: const IconThemeData(color: AppColors.ink),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surfaceLight,
+        color: AppColors.creamCard,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -72,9 +74,9 @@ class AppTheme {
         ),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surfaceLight,
+        backgroundColor: AppColors.creamCard,
         selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.subtitle,
+        unselectedItemColor: AppColors.mutedInk,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),

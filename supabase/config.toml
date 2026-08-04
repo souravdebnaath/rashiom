@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.analytics-dashboard]
 verify_jwt = false
+
+[functions.short-comments]
+verify_jwt = false

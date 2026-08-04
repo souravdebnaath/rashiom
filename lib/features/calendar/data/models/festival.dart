@@ -6,6 +6,8 @@ enum FestivalType {
   amavasya,
   auspicious,
   fasting,
+  eclipse,
+  holiday,
 }
 
 class Festival {
@@ -14,6 +16,7 @@ class Festival {
   final DateTime date;
   final FestivalType type;
   final String description;
+  final bool isPanIndiaHoliday;
 
   const Festival({
     required this.name,
@@ -21,6 +24,7 @@ class Festival {
     required this.date,
     required this.type,
     required this.description,
+    this.isPanIndiaHoliday = false,
   });
 
   String get formattedDate {
@@ -54,10 +58,22 @@ class Festival {
         return IconType.auspicious;
       case FestivalType.fasting:
         return IconType.fasting;
+      case FestivalType.eclipse:
+        return IconType.eclipse;
+      case FestivalType.holiday:
+        return IconType.holiday;
       default:
         return IconType.festival;
     }
   }
 }
 
-enum IconType { festival, fasting, purnima, amavasya, auspicious }
+enum IconType {
+  festival,
+  fasting,
+  purnima,
+  amavasya,
+  auspicious,
+  eclipse,
+  holiday,
+}

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rashiom/core/theme/app_theme.dart';
 import 'package:rashiom/features/home/presentation/home_screen.dart';
+import 'package:rashiom/features/home/presentation/widgets/daily_horoscope_card.dart';
 import 'package:rashiom/features/onboarding/presentation/onboarding_screen.dart';
 
 Future<void> pumpScreen(WidgetTester tester, Widget child) async {
@@ -33,8 +34,8 @@ void main() {
     await pumpScreen(tester, const HomeScreen());
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Rahul'), findsOneWidget);
-    expect(find.text('Today\'s Horoscope'), findsOneWidget);
+    expect(find.textContaining('Rahul'), findsOneWidget);
+    expect(find.byType(DailyHoroscopeCard), findsOneWidget);
   });
 
   testWidgets('renders onboarding entry screen without crashing', (

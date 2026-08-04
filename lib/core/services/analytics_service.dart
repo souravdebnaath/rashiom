@@ -28,13 +28,15 @@ class AnalyticsService {
     String name, {
     Map<String, Object?> parameters = const {},
   }) async {
+    final firebaseEventName = _firebaseEventName(name);
     final cleanParameters = _clean(parameters);
     if (Platform.isAndroid) {
       unawaited(
-        FirebaseAnalytics.instance.logEvent(
-          name: name,
-          parameters: cleanParameters,
-        ),
+        FirebaseAnalytics.instance
+            .logEvent(name: firebaseEventName, parameters: cleanParameters)
+            .catchError((_) {
+              // Analytics failures must never reach the app zone as fatal errors.
+            }),
       );
     }
     unawaited(_sendToSupabase(name, cleanParameters));
@@ -89,7 +91,8 @@ class AnalyticsService {
     final prefs = await SharedPreferences.getInstance();
     final existing = prefs.getString(_installIdKey);
     if (existing != null && existing.isNotEmpty) return existing;
-    final next = '${DateTime.now().microsecondsSinceEpoch}'
+    final next =
+        '${DateTime.now().microsecondsSinceEpoch}'
         '${Object().hashCode}';
     await prefs.setString(_installIdKey, next);
     return next;
@@ -104,4 +107,50 @@ class AnalyticsService {
       return MapEntry(key, value.toString());
     });
   }
+
+  String _firebaseEventName(String name) {
+    final normalized = name
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9_]'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final safe = normalized.isEmpty ? 'custom_event' : normalized;
+    final prefixed = _reservedFirebaseEventNames.contains(safe)
+        ? 'app_$safe'
+        : safe;
+    final startsWithLetter = RegExp(r'^[a-z]').hasMatch(prefixed);
+    final eventName = startsWithLetter ? prefixed : 'app_$prefixed';
+    return eventName.length <= 40 ? eventName : eventName.substring(0, 40);
+  }
+
+  static const _reservedFirebaseEventNames = {
+    'ad_activeview',
+    'ad_click',
+    'ad_exposure',
+    'ad_impression',
+    'ad_query',
+    'adunit_exposure',
+    'app_clear_data',
+    'app_exception',
+    'app_remove',
+    'app_store_refund',
+    'app_store_subscription_cancel',
+    'app_store_subscription_convert',
+    'app_store_subscription_renew',
+    'app_update',
+    'error',
+    'firebase_campaign',
+    'first_open',
+    'first_visit',
+    'in_app_purchase',
+    'notification_dismiss',
+    'notification_foreground',
+    'notification_open',
+    'notification_receive',
+    'os_update',
+    'screen_view',
+    'session_start',
+    'user_engagement',
+  };
 }

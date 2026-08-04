@@ -13,7 +13,7 @@ class FestivalBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final upcoming = ref.watch(upcomingFestivalProvider);
+    final upcoming = ref.watch(upcomingFestivalProvider).valueOrNull;
     final language = ref.watch(profileProvider).language;
     if (upcoming == null) return const SizedBox.shrink();
     final formattedDate = MaterialLocalizations.of(

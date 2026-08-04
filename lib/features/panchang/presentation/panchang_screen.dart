@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/panjika_scaffold.dart';
 import '../../../core/widgets/rashiom_design.dart';
+import '../../calendar/data/mock/festival_data.dart';
 import '../../calendar/data/models/festival.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../calendar/providers/calendar_providers.dart';
@@ -22,11 +24,13 @@ class PanchangScreen extends ConsumerWidget {
     final panchangAsync = ref.watch(todaysPanchangProvider);
     final panchang = panchangAsync.valueOrNull;
     final language = ref.watch(profileProvider).language;
-    final festivals = ref.watch(festivalsProvider);
+    final festivals = ref.watch(festivalsProvider).valueOrNull ?? festivalData;
     final monthOffset = ref.watch(_panchangMonthOffsetProvider);
     if (panchang == null) {
-      return CreamScaffold(
-        child: Center(
+      return PanjikaPageScaffold(
+        title: AppLocalizations.tr('Panchang', language),
+        showBack: true,
+        body: Center(
           child: panchangAsync.hasError
               ? Padding(
                   padding: const EdgeInsets.all(24),
@@ -72,28 +76,21 @@ class PanchangScreen extends ConsumerWidget {
       if (!alreadyAdded) festivalList.add(festival);
     }
 
-    return CreamScaffold(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+    return PanjikaPageScaffold(
+      title: AppLocalizations.tr('Panchang', language),
+      showBack: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         child: Column(
           children: [
-            RashiOmTopBar(
-              onBack: () => Navigator.maybePop(context),
-              onShare: () {},
-            ),
-            const SizedBox(height: 8),
-            OrnateTitle(
-              title: AppLocalizations.tr('Panchang', language),
-              icon: Icons.calendar_month_rounded,
-            ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 4),
             _PanchangDateHero(panchang: panchang, language: language),
             const SizedBox(height: 14),
             _PanchangRows(panchang: panchang, language: language),
             const SizedBox(height: 14),
             _MuhuratBanner(panchang: panchang, language: language),
             const SizedBox(height: 14),
-            const RashiOmNativeAd(height: 156),
+            const _PanchangNativeAdBox(height: 132),
             const SizedBox(height: 14),
             _MonthCalendar(
               date: displayMonth,
@@ -125,11 +122,21 @@ class _PanchangDateHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CreamCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      child: Row(
+    return DarkAstroPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      child: Stack(
         children: [
-          Expanded(
+          Positioned(
+            right: -8,
+            top: -18,
+            child: Icon(
+              Icons.dark_mode_rounded,
+              color: AppColors.gold.withValues(alpha: .18),
+              size: 118,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 72),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -138,27 +145,22 @@ class _PanchangDateHero extends StatelessWidget {
                     context,
                   ).formatFullDate(panchang.date),
                   style: const TextStyle(
-                    color: rashiOmInk,
-                    fontSize: 25,
+                    color: Colors.white,
+                    fontSize: 24,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${AppLocalizations.tr(panchang.paksha, language)}, ${AppLocalizations.tr(panchang.lunarMonth, language)}',
+                  '${AppLocalizations.tr(panchang.paksha, language)} • ${AppLocalizations.tr(panchang.lunarMonth, language)}',
                   style: const TextStyle(
-                    color: Colors.black87,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.goldLight,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
             ),
-          ),
-          const Icon(
-            Icons.dark_mode_rounded,
-            color: Color(0xFF37425D),
-            size: 86,
           ),
         ],
       ),
@@ -208,18 +210,27 @@ class _PanchangRows extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Row(
                 children: [
-                  Icon(
-                    rows[i].$1,
-                    color: i < 4 ? rashiOmInk : rashiOmGold,
-                    size: 27,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: (i < 4 ? AppColors.primary : rashiOmGold)
+                          .withValues(alpha: .10),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      rows[i].$1,
+                      color: i < 4 ? AppColors.primary : rashiOmGold,
+                      size: 21,
+                    ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       AppLocalizations.tr(rows[i].$2, language),
                       style: const TextStyle(
                         color: rashiOmInk,
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -232,7 +243,7 @@ class _PanchangRows extends StatelessWidget {
                       textAlign: TextAlign.end,
                       style: const TextStyle(
                         color: Colors.black87,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -242,6 +253,12 @@ class _PanchangRows extends StatelessWidget {
             ),
             if (i != rows.length - 1)
               const Divider(height: 1, color: rashiOmLine),
+            if ((i + 1) % 2 == 0 && i != rows.length - 1) ...[
+              const SizedBox(height: 8),
+              const _PanchangNativeAdBox(height: 92),
+              const SizedBox(height: 8),
+              const Divider(height: 1, color: rashiOmLine),
+            ],
           ],
         ],
       ),
@@ -335,17 +352,16 @@ class _MonthCalendar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
+        color: AppColors.creamCard,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.36)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceLight.withValues(alpha: 0.96),
-            const Color(0xFF242313),
-            AppColors.background.withValues(alpha: 0.96),
-          ],
-        ),
+        border: Border.all(color: rashiOmLine),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -385,18 +401,14 @@ class _MonthCalendar extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: day == 'Sun'
-                          ? AppColors.rose
-                          : AppColors.champagne.withValues(alpha: 0.92),
-                      border: Border.all(
-                        color: AppColors.background.withValues(alpha: 0.75),
-                      ),
+                          ? AppColors.rose.withValues(alpha: .12)
+                          : AppColors.creamDeep,
+                      border: Border.all(color: rashiOmLine),
                     ),
                     child: Text(
                       AppLocalizations.tr(day, language),
                       style: AppTextStyles.caption(
-                        color: day == 'Sun'
-                            ? AppColors.onBackground
-                            : AppColors.background,
+                        color: day == 'Sun' ? AppColors.rose : rashiOmInk,
                       ).copyWith(fontWeight: FontWeight.w900),
                     ),
                   ),
@@ -497,8 +509,8 @@ class _CalendarCell extends StatelessWidget {
     if (day == null) {
       return Container(
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.20),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.42)),
+          color: AppColors.creamDeep.withValues(alpha: .45),
+          border: Border.all(color: rashiOmLine),
         ),
       );
     }
@@ -510,8 +522,8 @@ class _CalendarCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: isToday
               ? AppColors.gold.withValues(alpha: 0.20)
-              : AppColors.background.withValues(alpha: 0.54),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.52)),
+              : Colors.white.withValues(alpha: .56),
+          border: Border.all(color: rashiOmLine),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -526,7 +538,7 @@ class _CalendarCell extends StatelessWidget {
                 Text(
                   '$day',
                   style: AppTextStyles.bodySmall(
-                    color: AppColors.onBackground,
+                    color: rashiOmInk,
                   ).copyWith(fontWeight: FontWeight.w900, fontSize: 12),
                 ),
               ],
@@ -569,19 +581,7 @@ class _FestivalList extends StatelessWidget {
     if (festivals.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          color: AppColors.gold.withValues(alpha: 0.32),
-          child: Center(
-            child: Text(
-              AppLocalizations.tr('Month Festivals', language),
-              style: AppTextStyles.body(
-                color: AppColors.onBackground,
-              ).copyWith(fontWeight: FontWeight.w900),
-            ),
-          ),
-        ),
+        OrnateTitle(title: AppLocalizations.tr('Month Festivals', language)),
         const SizedBox(height: 10),
         for (var index = 0; index < festivals.length; index++) ...[
           InkWell(
@@ -630,13 +630,37 @@ class _FestivalList extends StatelessWidget {
               ),
             ),
           ),
-          if ((index + 1) % 3 == 0)
+          if ((index + 1) % 2 == 0)
             const Padding(
               padding: EdgeInsets.only(bottom: 10),
-              child: RashiOmNativeAd(height: 92),
+              child: _PanchangNativeAdBox(height: 92),
             ),
         ],
       ],
+    );
+  }
+}
+
+class _PanchangNativeAdBox extends StatelessWidget {
+  final double height;
+
+  const _PanchangNativeAdBox({required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLight.withValues(alpha: 0.84),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.18)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: RashiOmNativeAd(
+        adUnitId: RashiOmNativeAd.recyclerNativeAdUnitId,
+        height: height,
+        layout: 'panchangBox',
+      ),
     );
   }
 }

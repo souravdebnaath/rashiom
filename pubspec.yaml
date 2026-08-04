@@ -1,7 +1,7 @@
 name: rashiom
 description: "RashiOm - Daily Astrology & Horoscope App"
 publish_to: 'none'
-version: 1.0.0+4
+version: 1.0.2+6
 
 environment:
   sdk: ^3.11.5
@@ -30,6 +30,14 @@ dependencies:
   firebase_messaging: ^16.4.3
   in_app_review: ^2.0.12
   in_app_update: ^4.2.5
+  share_plus: ^13.2.1
+  path_provider: ^2.1.6
+  video_player: ^2.9.2
+  webview_flutter: ^4.14.1
+  font_awesome_flutter: ^10.8.0
+  video_thumbnail: ^0.5.6
+  gal: ^2.3.2
+  geolocator: ^13.0.4
 
 dev_dependencies:
   flutter_test:
@@ -43,12 +51,45 @@ flutter:
     - assets/ring.png
     - assets/ring_centered.png
     - assets/ring_home_circle.png
+    - assets/logoom.png
+    - assets/sunrise.png
+    - assets/sunset.png
+    - assets/rashifalhome.png
+    - assets/notificationhome.png
+    - assets/crown.png
     - assets/today.png
+    - assets/panchnag.png
+    - assets/puja.jpg
+    - assets/weather.jpg
+    - assets/umbrella.png
+    - assets/purnima.jpg
+    - assets/amabarsha.jpg
+    - assets/akadoshi.jpg
+    - assets/grahan.jpg
+    - assets/vacation.jpg
+    - assets/kunduli.jpg
+    - assets/matchmaking.jpg
+    - assets/agecalculator.jpg
+    - assets/kyf.jpg
+    - assets/india.jpeg
+    - assets/delhi.webp
+    - assets/howrah.jpg
+    - assets/maha.jpg
+    - assets/maha.png
+    - assets/honuman.jpg
+    - assets/livewallpaper.gif
     - assets/notif.png
     - assets/panchnag.png
     - assets/fes.png
+    - assets/rashiom_programmable_notification_engine.json
     - assets/oom.mp3
     - assets/zodiac/
+    - assets/cards/
     - assets/rashi/
     - assets/onboarding/
     - assets/onboarding/rashi_art/
+    - assets/data/
+  fonts:
+    - family: Kalpurush
+      fonts:
+        - asset: assets/font/kalpurush/kalpurush.ttf

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'panjika_fonts.dart';
 
 class AppTextStyles {
   AppTextStyles._();
@@ -8,65 +10,78 @@ class AppTextStyles {
 
   static String fontFamily = _base;
 
+  static bool get _usesTallIndianScript => fontFamily != _base;
+
   static TextStyle _style({
     required double fontSize,
     required FontWeight fontWeight,
     required Color color,
     required double height,
   }) {
-    return TextStyle(
-      fontFamily: fontFamily,
-      fontSize: fontSize,
+    final adjustedSize = _usesTallIndianScript && fontSize <= 20
+        ? fontSize + 1
+        : fontSize;
+    final adjustedHeight = _usesTallIndianScript ? height + .08 : height;
+    final base = TextStyle(
+      fontSize: adjustedSize,
       fontWeight: fontWeight,
       color: color,
-      height: height,
+      height: adjustedHeight,
     );
+    if (fontFamily == 'Poppins') return GoogleFonts.poppins(textStyle: base);
+    if (fontFamily == 'Kalpurush') {
+      return base.copyWith(fontFamily: PanjikaFonts.kalpurush);
+    }
+    if (fontFamily == 'Tiro Devanagari Hindi') {
+      return GoogleFonts.tiroDevanagariHindi(textStyle: base);
+    }
+    return base.copyWith(fontFamily: fontFamily);
   }
 
   static TextStyle heading1({Color? color}) => _style(
-    fontSize: 25,
+    fontSize: 26,
     fontWeight: FontWeight.w700,
-    color: color ?? AppColors.onBackground,
+    color: color ?? AppColors.ink,
     height: 1.18,
   );
 
   static TextStyle heading2({Color? color}) => _style(
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: FontWeight.w600,
-    color: color ?? AppColors.onBackground,
+    color: color ?? AppColors.ink,
     height: 1.2,
   );
 
   static TextStyle heading3({Color? color}) => _style(
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: FontWeight.w600,
-    color: color ?? AppColors.onBackground,
-    height: 1.25,
+    color: color ?? AppColors.ink,
+    height: 1.28,
   );
 
   static TextStyle body({Color? color}) => _style(
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: FontWeight.w400,
     color: color ?? AppColors.onSurface,
-    height: 1.45,
+    height: 1.5,
   );
 
   static TextStyle bodySmall({Color? color}) => _style(
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: FontWeight.w400,
     color: color ?? AppColors.subtitle,
-    height: 1.45,
+    height: 1.5,
   );
 
   static TextStyle caption({Color? color}) => _style(
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: FontWeight.w400,
     color: color ?? AppColors.subtitle,
-    height: 1.35,
+    height: 1.4,
   );
 
   static TextStyle button({Color? color}) => _style(
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: FontWeight.w600,
     color: color ?? AppColors.onPrimary,
     height: 1.2,

@@ -1,0 +1,1635 @@
+{
+  "schema_version": "1.0.0",
+  "config_id": "rashiom_engagement_notifications_v1",
+  "app": {
+    "name": "RashiOm",
+    "default_locale": "en-IN",
+    "timezone_mode": "user_local_timezone",
+    "country_focus": "IN",
+    "primary_goal": "increase_daily_active_users_without_notification_fatigue"
+  },
+  "feature_normalization": {
+    "rashifal": "daily_horoscope",
+    "calendar": "hindu_calendar_and_panchang",
+    "whether": "weather",
+    "puja_date": "festival_and_puja_dates",
+    "Purnima": "purnima",
+    "amabosya": "amavasya",
+    "mohamittujoy_motor": "mahamrityunjaya_mantra",
+    "hanuman_challis": "hanuman_chalisa",
+    "vacancy": "vastu",
+    "kindly": "kundali",
+    "match_making": "kundali_matchmaking",
+    "further_know": "know_your_future",
+    "age_cal": "age_calculator",
+    "aladosjim": "ekadashi",
+    "growl": "vrat",
+    "live_waller": "live_wallpaper",
+    "stanatani_videos": "sanatani_videos"
+  },
+  "implementation": {
+    "remote_delivery": "Firebase Cloud Messaging HTTP v1 or Firebase Admin SDK",
+    "local_delivery": "Use device-local notifications for reminders explicitly selected by the user",
+    "dynamic_content_source": "Backend calendar, panchang, horoscope, weather, and content APIs",
+    "template_rendering": "Render variables on the trusted backend before sending",
+    "deep_link_format": "rashiom://{screen}?{parameters}",
+    "required_android_permission": "android.permission.POST_NOTIFICATIONS",
+    "exact_alarm_policy": "Request exact-alarm access only when the user creates a precise puja, mantra, or vrat reminder"
+  },
+  "supported_locales": [
+    "en-IN",
+    "hi-IN",
+    "bn-IN"
+  ],
+  "template_variables": {
+    "user": [
+      "user.id",
+      "user.first_name",
+      "user.locale",
+      "user.timezone",
+      "user.rashi",
+      "user.city",
+      "user.state"
+    ],
+    "calendar": [
+      "calendar.today_tithi",
+      "calendar.today_nakshatra",
+      "calendar.sunrise",
+      "calendar.sunset",
+      "calendar.rahu_kaal",
+      "calendar.shubh_muhurat",
+      "calendar.next_festival_name",
+      "calendar.next_festival_date",
+      "calendar.days_until_next_festival"
+    ],
+    "horoscope": [
+      "horoscope.summary",
+      "horoscope.lucky_number",
+      "horoscope.lucky_color",
+      "horoscope.focus_area"
+    ],
+    "weather": [
+      "weather.condition",
+      "weather.temperature",
+      "weather.high",
+      "weather.low",
+      "weather.rain_probability",
+      "weather.alert_title"
+    ],
+    "engagement": [
+      "engagement.current_streak",
+      "engagement.last_open_days_ago",
+      "engagement.preferred_open_hour",
+      "engagement.favorite_feature"
+    ],
+    "content": [
+      "content.title",
+      "content.duration",
+      "content.thumbnail_url",
+      "content.category"
+    ],
+    "festival": [
+      "festival.id",
+      "festival.name",
+      "festival.date",
+      "festival.puja_window",
+      "festival.significance_short"
+    ]
+  },
+  "notification_channels": [
+    {
+      "id": "daily_guidance",
+      "name": "Daily Rashifal & Panchang",
+      "importance": "default",
+      "sound": "default",
+      "user_controllable": true
+    },
+    {
+      "id": "puja_vrat_reminders",
+      "name": "Puja, Vrat & Tithi Reminders",
+      "importance": "default",
+      "sound": "default",
+      "user_controllable": true
+    },
+    {
+      "id": "mantra_reminders",
+      "name": "Mantra & Chalisa Reminders",
+      "importance": "default",
+      "sound": "soft_bell",
+      "user_controllable": true
+    },
+    {
+      "id": "weather_alerts",
+      "name": "Weather Alerts",
+      "importance": "high",
+      "sound": "default",
+      "user_controllable": true
+    },
+    {
+      "id": "personal_reports",
+      "name": "Kundali & Match Reports",
+      "importance": "default",
+      "sound": "default",
+      "user_controllable": true
+    },
+    {
+      "id": "spiritual_content",
+      "name": "Videos & Wallpapers",
+      "importance": "low",
+      "sound": "none",
+      "user_controllable": true
+    },
+    {
+      "id": "reengagement",
+      "name": "RashiOm Reminders",
+      "importance": "low",
+      "sound": "none",
+      "user_controllable": true
+    }
+  ],
+  "global_policy": {
+    "default_max_pushes_per_user_per_day": 2,
+    "absolute_max_pushes_per_user_per_day": 3,
+    "max_promotional_pushes_per_day": 1,
+    "max_reengagement_pushes_per_7_days": 2,
+    "minimum_gap_between_pushes_minutes": 360,
+    "suppress_when_app_opened_within_minutes": 45,
+    "quiet_hours": {
+      "start": "21:30",
+      "end": "06:30",
+      "allow_during_quiet_hours": [
+        "severe_weather_alert",
+        "user_exact_reminder"
+      ]
+    },
+    "preferred_windows": {
+      "morning": {
+        "start": "06:45",
+        "end": "08:15"
+      },
+      "midday": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "evening": {
+        "start": "18:30",
+        "end": "20:30"
+      }
+    },
+    "day_priority_order": [
+      "severe_weather_alert",
+      "user_exact_reminder",
+      "festival_same_day",
+      "tithi_same_day",
+      "personal_report_ready",
+      "daily_rashifal",
+      "mantra_or_chalisa",
+      "personalized_content",
+      "reengagement"
+    ],
+    "mutual_exclusion_groups": {
+      "morning_primary": [
+        "daily_rashifal",
+        "daily_panchang",
+        "festival_same_day",
+        "purnima_same_day",
+        "amavasya_same_day",
+        "ekadashi_same_day"
+      ],
+      "evening_content": [
+        "sanatani_video_recommendation",
+        "live_wallpaper_release",
+        "vastu_tip",
+        "know_your_future_card"
+      ],
+      "reengagement": [
+        "inactive_2_days",
+        "inactive_7_days",
+        "inactive_21_days"
+      ]
+    },
+    "fatigue_control": {
+      "if_dismissals_last_7_days_gte": 3,
+      "reduce_nonessential_frequency_percent": 50,
+      "if_no_opens_last_10_pushes": "pause_marketing_for_14_days",
+      "if_notification_disabled": "show_only_contextual_in_app_permission_education",
+      "if_user_manually_changes_preferences": "honor_immediately"
+    },
+    "content_freshness": {
+      "daily_rashifal_ttl_seconds": 21600,
+      "daily_panchang_ttl_seconds": 21600,
+      "festival_same_day_ttl_seconds": 43200,
+      "weather_alert_ttl_seconds": 3600,
+      "video_or_wallpaper_ttl_seconds": 86400,
+      "report_ready_ttl_seconds": 604800
+    },
+    "collapse_strategy": {
+      "daily_guidance": "daily-guidance-{{date_local}}",
+      "festival": "festival-{{festival.id}}-{{date_local}}",
+      "weather": "weather-{{user.city}}-{{weather.alert_id}}",
+      "content": "content-{{content.category}}-{{date_local}}",
+      "reengagement": "reengagement-{{user.id}}"
+    }
+  },
+  "permission_strategy": {
+    "do_not_request_on_first_launch": true,
+    "soft_prompt_trigger": [
+      "after_user_reads_first_rashifal",
+      "after_user_enables_puja_or_mantra_reminder",
+      "after_user_checks_purnima_amavasya_or_ekadashi_date"
+    ],
+    "soft_prompt_copy": {
+      "title": "Get your daily guidance on time",
+      "body": "Enable reminders for Rashifal, puja dates, vrat, and important tithis. You can choose exactly what you receive."
+    },
+    "runtime_request_after_positive_action": true,
+    "preference_center_before_or_after_permission": true
+  },
+  "user_profile_fields": {
+    "identity": [
+      "user_id",
+      "locale",
+      "timezone",
+      "country",
+      "state",
+      "city"
+    ],
+    "astrology": [
+      "rashi",
+      "birth_date",
+      "birth_time_known",
+      "birth_place",
+      "kundali_created"
+    ],
+    "interests": [
+      "rashifal",
+      "panchang",
+      "weather",
+      "festival",
+      "purnima",
+      "amavasya",
+      "ekadashi",
+      "vrat",
+      "hanuman_chalisa",
+      "mahamrityunjaya",
+      "vastu",
+      "kundali",
+      "matchmaking",
+      "future_cards",
+      "live_wallpaper",
+      "sanatani_videos"
+    ],
+    "behavior": [
+      "last_app_open_at",
+      "last_notification_open_at",
+      "preferred_open_hour",
+      "last_feature_opened",
+      "favorite_feature",
+      "notification_opens_7d",
+      "notification_dismissals_7d",
+      "current_streak"
+    ],
+    "preferences": [
+      "notifications_enabled",
+      "daily_guidance_enabled",
+      "festival_reminders_enabled",
+      "weather_alerts_enabled",
+      "mantra_reminders_enabled",
+      "content_recommendations_enabled",
+      "quiet_hours",
+      "max_notifications_per_day"
+    ]
+  },
+  "candidate_scoring": {
+    "formula": "score = base_priority + relevance + urgency + habit_match + predicted_open_probability - fatigue_penalty - recent_feature_penalty",
+    "weights": {
+      "relevance": {
+        "explicit_interest": 25,
+        "favorite_feature": 15,
+        "same_feature_opened_last_7_days": 8,
+        "not_interested": -100
+      },
+      "urgency": {
+        "severe_weather": 50,
+        "user_exact_reminder": 45,
+        "same_day_festival_or_vrat": 35,
+        "tomorrow_event": 20,
+        "evergreen_content": 0
+      },
+      "habit_match": {
+        "within_preferred_open_window": 12,
+        "same_hour_as_recent_opens": 8
+      },
+      "fatigue": {
+        "one_push_already_today": -20,
+        "two_pushes_already_today": -100,
+        "dismissed_last_push": -15,
+        "same_feature_sent_within_48_hours": -20
+      }
+    },
+    "selection_rules": [
+      "Build all eligible candidates for the user's local day",
+      "Remove candidates blocked by consent, quiet hours, frequency caps, or stale data",
+      "Apply mutual-exclusion groups",
+      "Select the highest-scoring morning candidate",
+      "Select at most one additional event or evening candidate",
+      "Do not send a generic campaign when a high-value event notification already filled the daily cap"
+    ]
+  },
+  "send_time_optimization": {
+    "enabled": true,
+    "cold_start_defaults": {
+      "morning": "07:15",
+      "evening": "19:30"
+    },
+    "learning_window_days": 21,
+    "minimum_events_before_personalization": 5,
+    "calculation": "Choose the 30-minute local-time bucket with the highest historical notification-open or organic app-open probability",
+    "fallback": "Use campaign preferred window midpoint"
+  },
+  "copy_generation_rules": {
+    "title_max_characters": 45,
+    "body_max_characters": 110,
+    "style": [
+      "warm",
+      "devotional",
+      "specific",
+      "easy_to_read",
+      "not_clickbait"
+    ],
+    "personalization": [
+      "Use first name only when available and recently provided",
+      "Use rashi when the campaign is horoscope-related",
+      "Mention the exact festival, tithi, vrat, city, or report",
+      "Use one clear benefit or reason to open"
+    ],
+    "prohibited_copy": [
+      "Guaranteed money, marriage, health, pregnancy, job, or lottery outcomes",
+      "Fear-based claims such as bad luck will happen if the user does not open",
+      "Fake urgency or fake countdowns",
+      "Medical, legal, or financial advice presented as certainty",
+      "Sensitive birth details on the lock screen",
+      "More than one emoji in a title or body"
+    ],
+    "lock_screen_privacy": {
+      "hide_sensitive_kundali_details": true,
+      "generic_report_ready_copy": true
+    }
+  },
+  "campaigns": [
+    {
+      "id": "daily_rashifal",
+      "feature": "daily_horoscope",
+      "category": "habit",
+      "channel_id": "daily_guidance",
+      "base_priority": 70,
+      "trigger": {
+        "type": "daily",
+        "preferred_window": "morning",
+        "local_time_default": "07:15"
+      },
+      "eligibility": [
+        "notifications_enabled == true",
+        "daily_guidance_enabled == true",
+        "user.rashi is not null",
+        "app_not_opened_today == true"
+      ],
+      "frequency": {
+        "max_per_day": 1,
+        "max_per_7_days": 7
+      },
+      "ttl_seconds": 21600,
+      "collapse_key": "daily-guidance-{{date_local}}",
+      "deep_link": "rashiom://rashifal?date={{date_local}}&rashi={{user.rashi}}",
+      "analytics_label": "push_daily_rashifal",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{user.rashi}}: today’s guidance is ready",
+          "body": "See your focus, lucky color, lucky number, and what to avoid today."
+        },
+        {
+          "variant": "B",
+          "title": "Your Rashifal for today ✨",
+          "body": "{{horoscope.summary}} Open for your complete daily guidance."
+        },
+        {
+          "variant": "C",
+          "title": "A new day, a new संकेत",
+          "body": "{{user.rashi}}, check today’s opportunities, cautions, and शुभ समय."
+        }
+      ],
+      "actions": [
+        {
+          "id": "open_rashifal",
+          "label": "View Rashifal"
+        },
+        {
+          "id": "mute_daily",
+          "label": "Manage reminders"
+        }
+      ]
+    },
+    {
+      "id": "daily_panchang",
+      "feature": "hindu_calendar_and_panchang",
+      "category": "habit",
+      "channel_id": "daily_guidance",
+      "base_priority": 62,
+      "trigger": {
+        "type": "daily",
+        "preferred_window": "morning",
+        "local_time_default": "06:50"
+      },
+      "eligibility": [
+        "notifications_enabled == true",
+        "daily_guidance_enabled == true",
+        "interest.panchang == true",
+        "daily_rashifal not selected today"
+      ],
+      "frequency": {
+        "max_per_day": 1,
+        "max_per_7_days": 7
+      },
+      "ttl_seconds": 21600,
+      "collapse_key": "daily-guidance-{{date_local}}",
+      "deep_link": "rashiom://panchang?date={{date_local}}",
+      "analytics_label": "push_daily_panchang",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "आज का पंचांग तैयार है",
+          "body": "{{calendar.today_tithi}}, {{calendar.today_nakshatra}} • Rahu Kaal: {{calendar.rahu_kaal}}"
+        },
+        {
+          "variant": "B",
+          "title": "Today’s Tithi & Shubh Muhurat",
+          "body": "Plan your day with sunrise, Rahu Kaal, Nakshatra, and auspicious timings."
+        }
+      ]
+    },
+    {
+      "id": "festival_preview_3_days",
+      "feature": "festival_and_puja_dates",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 58,
+      "trigger": {
+        "type": "relative_event",
+        "event": "festival",
+        "offset": "-P3D",
+        "preferred_window": "evening",
+        "local_time_default": "19:00"
+      },
+      "eligibility": [
+        "festival_reminders_enabled == true",
+        "festival.importance in ['major','regional_relevant']",
+        "festival not already_previewed"
+      ],
+      "frequency": {
+        "max_per_event": 1,
+        "max_per_7_days": 2
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "festival-{{festival.id}}-preview",
+      "deep_link": "rashiom://festival/{{festival.id}}",
+      "analytics_label": "push_festival_preview",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{festival.name}} is in 3 days",
+          "body": "Check the date, puja timings, samagri, significance, and reminder options."
+        },
+        {
+          "variant": "B",
+          "title": "Prepare for {{festival.name}}",
+          "body": "Puja time: {{festival.puja_window}}. Save the date and view the complete guide."
+        }
+      ]
+    },
+    {
+      "id": "festival_tomorrow",
+      "feature": "festival_and_puja_dates",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 82,
+      "trigger": {
+        "type": "relative_event",
+        "event": "festival",
+        "offset": "-P1D",
+        "preferred_window": "evening",
+        "local_time_default": "19:15"
+      },
+      "eligibility": [
+        "festival_reminders_enabled == true",
+        "festival.importance in ['major','regional_relevant','followed']"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "festival-{{festival.id}}-tomorrow",
+      "deep_link": "rashiom://festival/{{festival.id}}",
+      "analytics_label": "push_festival_tomorrow",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{festival.name}} is tomorrow",
+          "body": "Puja time: {{festival.puja_window}}. See the vidhi, samagri, and significance."
+        },
+        {
+          "variant": "B",
+          "title": "Tomorrow: {{festival.name}} 🙏",
+          "body": "Set your reminder and keep the puja guide ready."
+        }
+      ]
+    },
+    {
+      "id": "festival_same_day",
+      "feature": "festival_and_puja_dates",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 95,
+      "trigger": {
+        "type": "event_day",
+        "event": "festival",
+        "preferred_window": "morning",
+        "local_time_default": "06:45"
+      },
+      "eligibility": [
+        "festival_reminders_enabled == true",
+        "festival.importance in ['major','regional_relevant','followed']"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "festival-{{festival.id}}-same-day",
+      "deep_link": "rashiom://festival/{{festival.id}}",
+      "analytics_label": "push_festival_same_day",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "शुभ {{festival.name}}",
+          "body": "Today’s puja window is {{festival.puja_window}}. Open the complete puja guide."
+        },
+        {
+          "variant": "B",
+          "title": "{{festival.name}} blessings to you 🙏",
+          "body": "View today’s timings, mantra, vidhi, and shareable wishes."
+        }
+      ]
+    },
+    {
+      "id": "purnima_tomorrow",
+      "feature": "purnima",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 76,
+      "trigger": {
+        "type": "relative_tithi",
+        "tithi": "purnima",
+        "offset": "-P1D",
+        "preferred_window": "evening",
+        "local_time_default": "19:00"
+      },
+      "eligibility": [
+        "interest.purnima == true",
+        "festival_reminders_enabled == true"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "purnima-{{event_date}}",
+      "deep_link": "rashiom://calendar/purnima?date={{event_date}}",
+      "analytics_label": "push_purnima_tomorrow",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Purnima is tomorrow",
+          "body": "Check the exact tithi timing, vrat guidance, puja method, and moonrise details."
+        },
+        {
+          "variant": "B",
+          "title": "कल पूर्णिमा है",
+          "body": "तिथि का समय, पूजा विधि और व्रत की जानकारी अभी देखें।"
+        }
+      ]
+    },
+    {
+      "id": "purnima_same_day",
+      "feature": "purnima",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 88,
+      "trigger": {
+        "type": "tithi_day",
+        "tithi": "purnima",
+        "preferred_window": "morning",
+        "local_time_default": "06:50"
+      },
+      "eligibility": [
+        "interest.purnima == true",
+        "festival_reminders_enabled == true",
+        "purnima_tomorrow not opened"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 28800,
+      "collapse_key": "purnima-{{event_date}}",
+      "deep_link": "rashiom://calendar/purnima?date={{event_date}}",
+      "analytics_label": "push_purnima_same_day",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Today is Purnima 🌕",
+          "body": "Open for today’s tithi timings, puja guidance, and spiritual significance."
+        }
+      ]
+    },
+    {
+      "id": "amavasya_tomorrow",
+      "feature": "amavasya",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 76,
+      "trigger": {
+        "type": "relative_tithi",
+        "tithi": "amavasya",
+        "offset": "-P1D",
+        "preferred_window": "evening",
+        "local_time_default": "19:00"
+      },
+      "eligibility": [
+        "interest.amavasya == true",
+        "festival_reminders_enabled == true"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "amavasya-{{event_date}}",
+      "deep_link": "rashiom://calendar/amavasya?date={{event_date}}",
+      "analytics_label": "push_amavasya_tomorrow",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Amavasya is tomorrow",
+          "body": "Check the exact timing, traditions, puja guidance, and important do’s and don’ts."
+        },
+        {
+          "variant": "B",
+          "title": "कल अमावस्या है",
+          "body": "सही तिथि समय और पूजा से जुड़ी जानकारी देखें।"
+        }
+      ]
+    },
+    {
+      "id": "amavasya_same_day",
+      "feature": "amavasya",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 88,
+      "trigger": {
+        "type": "tithi_day",
+        "tithi": "amavasya",
+        "preferred_window": "morning",
+        "local_time_default": "06:50"
+      },
+      "eligibility": [
+        "interest.amavasya == true",
+        "festival_reminders_enabled == true",
+        "amavasya_tomorrow not opened"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 28800,
+      "collapse_key": "amavasya-{{event_date}}",
+      "deep_link": "rashiom://calendar/amavasya?date={{event_date}}",
+      "analytics_label": "push_amavasya_same_day",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Today is Amavasya",
+          "body": "View today’s tithi timings, puja guidance, and significance."
+        }
+      ]
+    },
+    {
+      "id": "ekadashi_tomorrow",
+      "feature": "ekadashi",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 80,
+      "trigger": {
+        "type": "relative_tithi",
+        "tithi": "ekadashi",
+        "offset": "-P1D",
+        "preferred_window": "evening",
+        "local_time_default": "18:45"
+      },
+      "eligibility": [
+        "interest.ekadashi == true",
+        "festival_reminders_enabled == true"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "ekadashi-{{event_date}}",
+      "deep_link": "rashiom://calendar/ekadashi?date={{event_date}}",
+      "analytics_label": "push_ekadashi_tomorrow",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{ekadashi.name}} is tomorrow",
+          "body": "Check vrat timings, paran time, पूजा विधि, and what to eat."
+        },
+        {
+          "variant": "B",
+          "title": "Tomorrow’s Ekadashi reminder",
+          "body": "Save the paran time and open the complete vrat guide."
+        }
+      ]
+    },
+    {
+      "id": "ekadashi_same_day",
+      "feature": "ekadashi",
+      "category": "event",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 90,
+      "trigger": {
+        "type": "tithi_day",
+        "tithi": "ekadashi",
+        "preferred_window": "morning",
+        "local_time_default": "06:40"
+      },
+      "eligibility": [
+        "interest.ekadashi == true",
+        "festival_reminders_enabled == true",
+        "ekadashi_tomorrow not opened"
+      ],
+      "frequency": {
+        "max_per_event": 1
+      },
+      "ttl_seconds": 28800,
+      "collapse_key": "ekadashi-{{event_date}}",
+      "deep_link": "rashiom://calendar/ekadashi?date={{event_date}}",
+      "analytics_label": "push_ekadashi_same_day",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Today is {{ekadashi.name}}",
+          "body": "View vrat rules, paran time, mantra, and पूजा विधि."
+        }
+      ]
+    },
+    {
+      "id": "user_exact_puja_reminder",
+      "feature": "festival_and_puja_dates",
+      "category": "user_reminder",
+      "channel_id": "puja_vrat_reminders",
+      "base_priority": 100,
+      "trigger": {
+        "type": "user_selected_datetime",
+        "delivery": "local_notification_preferred"
+      },
+      "eligibility": [
+        "user_created_reminder == true"
+      ],
+      "frequency": {
+        "max_per_user_reminder": 1
+      },
+      "ttl_seconds": 1800,
+      "collapse_key": "user-reminder-{{reminder.id}}",
+      "deep_link": "rashiom://reminders/{{reminder.id}}",
+      "analytics_label": "push_user_puja_reminder",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{reminder.title}}",
+          "body": "{{reminder.body}}"
+        }
+      ]
+    },
+    {
+      "id": "hanuman_chalisa_tuesday",
+      "feature": "hanuman_chalisa",
+      "category": "habit",
+      "channel_id": "mantra_reminders",
+      "base_priority": 64,
+      "trigger": {
+        "type": "weekly",
+        "days": [
+          "TUESDAY"
+        ],
+        "preferred_window": "morning",
+        "local_time_default": "07:30"
+      },
+      "eligibility": [
+        "mantra_reminders_enabled == true",
+        "interest.hanuman_chalisa == true",
+        "no_higher_priority_morning_event == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 21600,
+      "collapse_key": "hanuman-chalisa-{{week_id}}",
+      "deep_link": "rashiom://devotion/hanuman-chalisa",
+      "analytics_label": "push_hanuman_chalisa_tuesday",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Tuesday Hanuman Chalisa 🙏",
+          "body": "Begin your day with Hanuman Chalisa, lyrics, audio, and meaning."
+        },
+        {
+          "variant": "B",
+          "title": "आज मंगलवार है",
+          "body": "हनुमान चालीसा पाठ के साथ अपने दिन की शुरुआत करें।"
+        }
+      ]
+    },
+    {
+      "id": "hanuman_chalisa_saturday",
+      "feature": "hanuman_chalisa",
+      "category": "habit",
+      "channel_id": "mantra_reminders",
+      "base_priority": 61,
+      "trigger": {
+        "type": "weekly",
+        "days": [
+          "SATURDAY"
+        ],
+        "preferred_window": "evening",
+        "local_time_default": "19:00"
+      },
+      "eligibility": [
+        "mantra_reminders_enabled == true",
+        "interest.hanuman_chalisa == true",
+        "hanuman_chalisa_tuesday was not opened this week"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 10800,
+      "collapse_key": "hanuman-chalisa-{{week_id}}",
+      "deep_link": "rashiom://devotion/hanuman-chalisa",
+      "analytics_label": "push_hanuman_chalisa_saturday",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Saturday devotion",
+          "body": "Listen to Hanuman Chalisa and follow along with synced lyrics."
+        }
+      ]
+    },
+    {
+      "id": "mahamrityunjaya_monday",
+      "feature": "mahamrityunjaya_mantra",
+      "category": "habit",
+      "channel_id": "mantra_reminders",
+      "base_priority": 64,
+      "trigger": {
+        "type": "weekly",
+        "days": [
+          "MONDAY"
+        ],
+        "preferred_window": "morning",
+        "local_time_default": "07:30"
+      },
+      "eligibility": [
+        "mantra_reminders_enabled == true",
+        "interest.mahamrityunjaya == true",
+        "no_higher_priority_morning_event == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 21600,
+      "collapse_key": "mahamrityunjaya-{{week_id}}",
+      "deep_link": "rashiom://devotion/mahamrityunjaya",
+      "analytics_label": "push_mahamrityunjaya_monday",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Monday Mahamrityunjaya Mantra",
+          "body": "Start with a calm 5-minute mantra session, lyrics, meaning, and count."
+        },
+        {
+          "variant": "B",
+          "title": "सोमवार की शांत शुरुआत",
+          "body": "महामृत्युंजय मंत्र सुनें और अपने जप की गिनती शुरू करें।"
+        }
+      ]
+    },
+    {
+      "id": "mantra_streak_nudge",
+      "feature": "mahamrityunjaya_mantra",
+      "category": "habit",
+      "channel_id": "mantra_reminders",
+      "base_priority": 68,
+      "trigger": {
+        "type": "behavioral",
+        "condition": "current_streak >= 2 and today_mantra_completed == false",
+        "preferred_window": "evening",
+        "local_time_default": "19:30"
+      },
+      "eligibility": [
+        "mantra_reminders_enabled == true",
+        "current_streak >= 2",
+        "no_push_sent_in_last_6_hours"
+      ],
+      "frequency": {
+        "max_per_7_days": 2
+      },
+      "ttl_seconds": 7200,
+      "collapse_key": "mantra-streak-{{date_local}}",
+      "deep_link": "rashiom://devotion/recent",
+      "analytics_label": "push_mantra_streak",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your {{engagement.current_streak}}-day streak is waiting",
+          "body": "A short mantra session keeps today’s devotional streak complete."
+        }
+      ]
+    },
+    {
+      "id": "morning_weather_summary",
+      "feature": "weather",
+      "category": "utility",
+      "channel_id": "daily_guidance",
+      "base_priority": 55,
+      "trigger": {
+        "type": "daily",
+        "preferred_window": "morning",
+        "local_time_default": "07:00"
+      },
+      "eligibility": [
+        "weather_alerts_enabled == true",
+        "interest.weather == true",
+        "location_permission_or_city_available == true",
+        "rain_probability >= 60 or temperature_extreme == true",
+        "no_higher_priority_morning_event == true"
+      ],
+      "frequency": {
+        "max_per_day": 1,
+        "max_per_7_days": 4
+      },
+      "ttl_seconds": 10800,
+      "collapse_key": "weather-{{user.city}}-{{date_local}}",
+      "deep_link": "rashiom://weather?city={{user.city}}",
+      "analytics_label": "push_weather_summary",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{user.city}}: {{weather.condition}} today",
+          "body": "{{weather.high}}° / {{weather.low}}° • Rain chance {{weather.rain_probability}}%. Plan before you leave."
+        }
+      ]
+    },
+    {
+      "id": "severe_weather_alert",
+      "feature": "weather",
+      "category": "urgent_utility",
+      "channel_id": "weather_alerts",
+      "base_priority": 120,
+      "trigger": {
+        "type": "verified_weather_alert",
+        "delivery": "immediate"
+      },
+      "eligibility": [
+        "weather_alerts_enabled == true",
+        "user_location_inside_alert_area == true",
+        "alert_source_verified == true",
+        "alert_is_new_or_materially_updated == true"
+      ],
+      "frequency": {
+        "max_per_alert_update": 1
+      },
+      "ttl_seconds": 3600,
+      "collapse_key": "weather-{{user.city}}-{{weather.alert_id}}",
+      "deep_link": "rashiom://weather/alert/{{weather.alert_id}}",
+      "analytics_label": "push_severe_weather",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{weather.alert_title}}",
+          "body": "{{weather.alert_short_instruction}} Open for timing and affected areas."
+        }
+      ]
+    },
+    {
+      "id": "kundali_setup_incomplete",
+      "feature": "kundali",
+      "category": "conversion",
+      "channel_id": "personal_reports",
+      "base_priority": 48,
+      "trigger": {
+        "type": "behavioral_delay",
+        "event": "kundali_started_not_completed",
+        "delay_hours": 24,
+        "preferred_window": "evening"
+      },
+      "eligibility": [
+        "kundali_created == false",
+        "kundali_completion_percent >= 40",
+        "last_app_open_days_ago <= 7"
+      ],
+      "frequency": {
+        "max_lifetime": 2,
+        "minimum_gap_days": 5
+      },
+      "ttl_seconds": 172800,
+      "collapse_key": "kundali-incomplete-{{user.id}}",
+      "deep_link": "rashiom://kundali/setup",
+      "analytics_label": "push_kundali_incomplete",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your Kundali setup is almost complete",
+          "body": "Finish the remaining details to generate your birth-chart overview."
+        },
+        {
+          "variant": "B",
+          "title": "Continue your Kundali",
+          "body": "Your saved details are ready. Complete the final step when convenient."
+        }
+      ]
+    },
+    {
+      "id": "kundali_report_ready",
+      "feature": "kundali",
+      "category": "transactional",
+      "channel_id": "personal_reports",
+      "base_priority": 105,
+      "trigger": {
+        "type": "backend_event",
+        "event": "kundali_report_generated",
+        "delivery": "immediate"
+      },
+      "eligibility": [
+        "report.status == 'ready'"
+      ],
+      "frequency": {
+        "max_per_report": 1
+      },
+      "ttl_seconds": 604800,
+      "collapse_key": "kundali-report-{{report.id}}",
+      "deep_link": "rashiom://kundali/report/{{report.id}}",
+      "analytics_label": "push_kundali_ready",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your Kundali report is ready",
+          "body": "Open RashiOm to view your generated birth-chart report."
+        }
+      ]
+    },
+    {
+      "id": "matchmaking_report_ready",
+      "feature": "kundali_matchmaking",
+      "category": "transactional",
+      "channel_id": "personal_reports",
+      "base_priority": 105,
+      "trigger": {
+        "type": "backend_event",
+        "event": "matchmaking_report_generated",
+        "delivery": "immediate"
+      },
+      "eligibility": [
+        "report.status == 'ready'"
+      ],
+      "frequency": {
+        "max_per_report": 1
+      },
+      "ttl_seconds": 604800,
+      "collapse_key": "match-report-{{report.id}}",
+      "deep_link": "rashiom://matchmaking/report/{{report.id}}",
+      "analytics_label": "push_matchmaking_ready",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your matching report is ready",
+          "body": "Open the private report to view compatibility details."
+        }
+      ]
+    },
+    {
+      "id": "vastu_tip",
+      "feature": "vastu",
+      "category": "content",
+      "channel_id": "spiritual_content",
+      "base_priority": 38,
+      "trigger": {
+        "type": "weekly",
+        "days": [
+          "THURSDAY"
+        ],
+        "preferred_window": "evening",
+        "local_time_default": "19:15"
+      },
+      "eligibility": [
+        "content_recommendations_enabled == true",
+        "interest.vastu == true",
+        "no_event_notification_today == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "vastu-tip-{{week_id}}",
+      "deep_link": "rashiom://vastu/today",
+      "analytics_label": "push_vastu_tip",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Today’s simple Vastu tip",
+          "body": "{{content.title}} Open for the practical steps and explanation."
+        }
+      ]
+    },
+    {
+      "id": "know_your_future_card",
+      "feature": "know_your_future",
+      "category": "content",
+      "channel_id": "spiritual_content",
+      "base_priority": 35,
+      "trigger": {
+        "type": "weekly",
+        "days": [
+          "SUNDAY"
+        ],
+        "preferred_window": "evening",
+        "local_time_default": "19:30"
+      },
+      "eligibility": [
+        "content_recommendations_enabled == true",
+        "interest.future_cards == true",
+        "no_event_notification_today == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "future-card-{{week_id}}",
+      "deep_link": "rashiom://future-card",
+      "analytics_label": "push_future_card",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Choose your guidance card",
+          "body": "Pause, focus on one question, and reveal today’s reflective card."
+        }
+      ]
+    },
+    {
+      "id": "age_calculator_birthday",
+      "feature": "age_calculator",
+      "category": "personal_event",
+      "channel_id": "personal_reports",
+      "base_priority": 72,
+      "trigger": {
+        "type": "annual_date",
+        "date_source": "user.birth_date",
+        "preferred_window": "morning",
+        "local_time_default": "08:00"
+      },
+      "eligibility": [
+        "birth_date_available == true",
+        "birthday_message_enabled == true"
+      ],
+      "frequency": {
+        "max_per_year": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "birthday-{{user.id}}-{{year}}",
+      "deep_link": "rashiom://tools/age-calculator",
+      "analytics_label": "push_birthday_age",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Wishing you a blessed birthday 🎉",
+          "body": "See your exact age in years, months, days, and your next birthday countdown."
+        }
+      ]
+    },
+    {
+      "id": "sanatani_video_recommendation",
+      "feature": "sanatani_videos",
+      "category": "content",
+      "channel_id": "spiritual_content",
+      "base_priority": 32,
+      "trigger": {
+        "type": "personalized_content_available",
+        "preferred_window": "evening",
+        "local_time_default": "19:45"
+      },
+      "eligibility": [
+        "content_recommendations_enabled == true",
+        "interest.sanatani_videos == true",
+        "predicted_interest_score >= 0.70",
+        "no_event_notification_today == true",
+        "no_content_push_last_72_hours == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 2
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "video-{{content.id}}",
+      "deep_link": "rashiom://videos/{{content.id}}",
+      "analytics_label": "push_sanatani_video",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{content.title}}",
+          "body": "A {{content.duration}} devotional video selected from your interests."
+        },
+        {
+          "variant": "B",
+          "title": "A peaceful watch for this evening",
+          "body": "{{content.title}} • {{content.duration}}"
+        }
+      ]
+    },
+    {
+      "id": "live_wallpaper_release",
+      "feature": "live_wallpaper",
+      "category": "content",
+      "channel_id": "spiritual_content",
+      "base_priority": 30,
+      "trigger": {
+        "type": "new_content_release",
+        "preferred_window": "evening",
+        "local_time_default": "19:30"
+      },
+      "eligibility": [
+        "content_recommendations_enabled == true",
+        "interest.live_wallpaper == true",
+        "new_wallpaper_matches_user_interest == true",
+        "no_event_notification_today == true"
+      ],
+      "frequency": {
+        "max_per_7_days": 1
+      },
+      "ttl_seconds": 172800,
+      "collapse_key": "wallpaper-{{content.collection_id}}",
+      "deep_link": "rashiom://wallpapers/{{content.collection_id}}",
+      "analytics_label": "push_live_wallpaper",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "New devotional live wallpaper",
+          "body": "{{content.title}} is now available in RashiOm."
+        }
+      ]
+    },
+    {
+      "id": "monthly_calendar_preview",
+      "feature": "hindu_calendar_and_panchang",
+      "category": "utility",
+      "channel_id": "daily_guidance",
+      "base_priority": 54,
+      "trigger": {
+        "type": "monthly",
+        "day_of_month": 1,
+        "preferred_window": "morning",
+        "local_time_default": "08:00"
+      },
+      "eligibility": [
+        "daily_guidance_enabled == true",
+        "interest.panchang == true",
+        "no_major_festival_same_day == true"
+      ],
+      "frequency": {
+        "max_per_month": 1
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "monthly-calendar-{{year_month}}",
+      "deep_link": "rashiom://calendar?month={{year_month}}",
+      "analytics_label": "push_monthly_calendar",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{month_name}} Hindu calendar",
+          "body": "See this month’s puja dates, Purnima, Amavasya, Ekadashi, vrat, and holidays."
+        }
+      ]
+    },
+    {
+      "id": "onboarding_incomplete",
+      "feature": "onboarding",
+      "category": "reengagement",
+      "channel_id": "reengagement",
+      "base_priority": 45,
+      "trigger": {
+        "type": "behavioral_delay",
+        "event": "onboarding_abandoned",
+        "delay_hours": 6,
+        "preferred_window": "evening"
+      },
+      "eligibility": [
+        "onboarding_completed == false",
+        "notification_permission_granted == true",
+        "onboarding_completion_percent >= 30"
+      ],
+      "frequency": {
+        "max_lifetime": 1
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "onboarding-{{user.id}}",
+      "deep_link": "rashiom://onboarding/resume",
+      "analytics_label": "push_onboarding_resume",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your daily guidance is almost ready",
+          "body": "Continue from where you stopped to personalize RashiOm."
+        }
+      ]
+    },
+    {
+      "id": "inactive_2_days",
+      "feature": "reengagement",
+      "category": "reengagement",
+      "channel_id": "reengagement",
+      "base_priority": 42,
+      "trigger": {
+        "type": "inactivity",
+        "days_since_last_open": 2,
+        "preferred_window": "preferred_open_time"
+      },
+      "eligibility": [
+        "notifications_enabled == true",
+        "no_push_open_last_48_hours == true"
+      ],
+      "frequency": {
+        "max_per_inactivity_cycle": 1
+      },
+      "ttl_seconds": 43200,
+      "collapse_key": "reengagement-{{user.id}}",
+      "deep_link": "rashiom://home?source=inactive_2d",
+      "analytics_label": "push_inactive_2d",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "{{user.rashi}} guidance has been updated",
+          "body": "See today’s Rashifal, Panchang, lucky color, and शुभ समय."
+        },
+        {
+          "variant": "B",
+          "title": "Today’s spiritual calendar is ready",
+          "body": "Check the current tithi and upcoming puja dates in one place."
+        }
+      ]
+    },
+    {
+      "id": "inactive_7_days",
+      "feature": "reengagement",
+      "category": "reengagement",
+      "channel_id": "reengagement",
+      "base_priority": 40,
+      "trigger": {
+        "type": "inactivity",
+        "days_since_last_open": 7,
+        "preferred_window": "preferred_open_time"
+      },
+      "eligibility": [
+        "notifications_enabled == true",
+        "inactive_2_days was not opened"
+      ],
+      "frequency": {
+        "max_per_inactivity_cycle": 1
+      },
+      "ttl_seconds": 86400,
+      "collapse_key": "reengagement-{{user.id}}",
+      "deep_link": "rashiom://home?source=inactive_7d",
+      "analytics_label": "push_inactive_7d",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Your RashiOm updates are waiting",
+          "body": "Catch up on upcoming puja dates, tithis, and your latest Rashifal."
+        }
+      ]
+    },
+    {
+      "id": "inactive_21_days",
+      "feature": "reengagement",
+      "category": "reengagement",
+      "channel_id": "reengagement",
+      "base_priority": 30,
+      "trigger": {
+        "type": "inactivity",
+        "days_since_last_open": 21,
+        "preferred_window": "evening"
+      },
+      "eligibility": [
+        "notifications_enabled == true",
+        "inactive_7_days was not opened"
+      ],
+      "frequency": {
+        "max_per_inactivity_cycle": 1
+      },
+      "ttl_seconds": 172800,
+      "collapse_key": "reengagement-{{user.id}}",
+      "deep_link": "rashiom://notification-preferences?source=inactive_21d",
+      "analytics_label": "push_inactive_21d",
+      "copy_variants": [
+        {
+          "variant": "A",
+          "title": "Choose what RashiOm should remind you about",
+          "body": "Keep only the updates you value: Rashifal, festivals, vrat, mantra, or weather."
+        }
+      ]
+    }
+  ],
+  "localization_instructions": {
+    "source_locale": "en-IN",
+    "fallback_locale": "en-IN",
+    "rules": [
+      "Translate meaning, not word-for-word",
+      "Keep festival, mantra, rashi, and tithi names culturally correct",
+      "Use the user's selected script",
+      "Keep titles within 45 characters where practical",
+      "Do not mix languages unless the locale is explicitly configured as Hinglish or Banglish",
+      "Do not translate deep links, IDs, variables, or analytics labels"
+    ],
+    "initial_languages": {
+      "en-IN": "English",
+      "hi-IN": "Hindi",
+      "bn-IN": "Bengali"
+    }
+  },
+  "analytics": {
+    "events": [
+      "notification_candidate_created",
+      "notification_suppressed",
+      "notification_sent",
+      "notification_delivered",
+      "notification_opened",
+      "notification_dismissed",
+      "notification_action_clicked",
+      "notification_deep_link_success",
+      "notification_conversion",
+      "notification_preference_changed"
+    ],
+    "required_parameters": [
+      "campaign_id",
+      "variant_id",
+      "feature",
+      "channel_id",
+      "sent_at_utc",
+      "scheduled_local_time",
+      "user_timezone",
+      "score",
+      "suppression_reason",
+      "deep_link",
+      "session_started_within_10m",
+      "target_action_completed_within_24h"
+    ],
+    "primary_metrics": [
+      "incremental_daily_active_users",
+      "notification_open_rate",
+      "session_start_within_10_minutes",
+      "target_feature_open_rate",
+      "day_7_retention",
+      "day_30_retention"
+    ],
+    "guardrail_metrics": [
+      "notification_permission_disable_rate",
+      "notification_channel_mute_rate",
+      "dismiss_rate",
+      "app_uninstall_rate",
+      "complaint_rate",
+      "pushes_per_active_user"
+    ]
+  },
+  "ab_testing": {
+    "enabled": true,
+    "test_one_dimension_at_a_time": true,
+    "minimum_variants": 2,
+    "maximum_variants": 3,
+    "recommended_tests": [
+      {
+        "id": "daily_rashifal_title",
+        "dimension": "copy",
+        "primary_metric": "session_start_within_10m",
+        "guardrail": "notification_disable_rate"
+      },
+      {
+        "id": "morning_send_time",
+        "dimension": "time",
+        "variants": [
+          "06:45",
+          "07:15",
+          "07:45"
+        ],
+        "primary_metric": "incremental_daily_active_users"
+      },
+      {
+        "id": "festival_reminder_lead_time",
+        "dimension": "timing",
+        "variants": [
+          "one_day_before",
+          "three_days_before_plus_one_day_before"
+        ],
+        "primary_metric": "festival_page_open_rate",
+        "guardrail": "dismiss_rate"
+      },
+      {
+        "id": "evening_content_frequency",
+        "dimension": "frequency",
+        "variants": [
+          "one_per_week",
+          "two_per_week"
+        ],
+        "primary_metric": "day_30_retention",
+        "guardrail": "channel_mute_rate"
+      }
+    ],
+    "holdout_group_percent": 5,
+    "decision_rule": "Promote only variants that improve the primary metric without materially worsening guardrail metrics"
+  },
+  "fcm_payload_example": {
+    "message": {
+      "token": "{{device.fcm_token}}",
+      "notification": {
+        "title": "{{rendered.title}}",
+        "body": "{{rendered.body}}"
+      },
+      "data": {
+        "campaign_id": "{{campaign.id}}",
+        "variant_id": "{{variant.id}}",
+        "feature": "{{campaign.feature}}",
+        "deep_link": "{{campaign.deep_link}}",
+        "analytics_label": "{{campaign.analytics_label}}"
+      },
+      "android": {
+        "priority": "normal",
+        "ttl": "{{campaign.ttl_seconds}}s",
+        "collapse_key": "{{campaign.collapse_key}}",
+        "notification": {
+          "channel_id": "{{campaign.channel_id}}",
+          "click_action": "FLUTTER_NOTIFICATION_CLICK"
+        }
+      },
+      "apns": {
+        "headers": {
+          "apns-collapse-id": "{{campaign.collapse_key}}",
+          "apns-expiration": "{{apns_expiration_unix}}"
+        },
+        "payload": {
+          "aps": {
+            "sound": "default",
+            "category": "{{campaign.channel_id}}"
+          }
+        }
+      },
+      "fcm_options": {
+        "analytics_label": "{{campaign.analytics_label}}"
+      }
+    }
+  },
+  "agent_execution_contract": {
+    "input": {
+      "user_profile": "object",
+      "current_local_datetime": "ISO-8601",
+      "calendar_context": "object",
+      "horoscope_context": "object",
+      "weather_context": "object",
+      "available_content": "array",
+      "delivery_history": "array"
+    },
+    "output": {
+      "decision": "send | suppress | schedule",
+      "campaign_id": "string or null",
+      "scheduled_at_utc": "ISO-8601 or null",
+      "rendered_title": "string or null",
+      "rendered_body": "string or null",
+      "deep_link": "string or null",
+      "score": "number",
+      "reason": "string",
+      "suppression_reason": "string or null",
+      "fcm_message": "object or null"
+    },
+    "required_steps": [
+      "Validate consent and channel preference",
+      "Resolve user's local date and time",
+      "Build eligible campaign candidates",
+      "Discard stale, duplicate, capped, muted, or quiet-hour candidates",
+      "Score remaining candidates",
+      "Apply mutual-exclusion and daily-limit rules",
+      "Select copy variant or active A/B test variant",
+      "Render and validate all template variables",
+      "Validate title and body length",
+      "Generate deep link and analytics fields",
+      "Return a send, schedule, or suppress decision"
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'analytics_service.dart';
+import '../debug/ad_debug_log.dart';
 
 class AdService {
   AdService._();
@@ -19,6 +20,8 @@ class AdService {
   final Map<String, InterstitialAd> _interstitialCache = {};
   final Map<String, DateTime> _nextInterstitialLoadAfter = {};
   final Set<String> _loadingInterstitials = {};
+  final Map<String, int> _transitionCounts = {};
+  DateTime? _lastInterstitialShownAt;
 
   void warmUp() {
     if (!_supportsAds) return;
@@ -43,11 +46,37 @@ class AdService {
     if (!_supportsAds ||
         _interstitialCache.containsKey(adUnitId) ||
         _loadingInterstitials.contains(adUnitId)) {
+      // #region agent log
+      AdDebugLog.log(
+        hypothesisId: 'H3',
+        location: 'ad_service.dart:preloadInterstitial',
+        message: 'preload_skipped',
+        data: {
+          'adUnitId': adUnitId,
+          'placement': placement,
+          'cached': _interstitialCache.containsKey(adUnitId),
+          'loading': _loadingInterstitials.contains(adUnitId),
+        },
+      );
+      // #endregion
       return;
     }
 
     final nextLoadAfter = _nextInterstitialLoadAfter[adUnitId];
     if (nextLoadAfter != null && DateTime.now().isBefore(nextLoadAfter)) {
+      // #region agent log
+      AdDebugLog.log(
+        hypothesisId: 'H4',
+        location: 'ad_service.dart:preloadInterstitial',
+        message: 'preload_backoff_active',
+        data: {
+          'adUnitId': adUnitId,
+          'placement': placement,
+          'retryAfterMs':
+              nextLoadAfter.difference(DateTime.now()).inMilliseconds,
+        },
+      );
+      // #endregion
       return;
     }
 
@@ -69,6 +98,14 @@ class AdService {
           _nextInterstitialLoadAfter.remove(adUnitId);
           _interstitialCache[adUnitId]?.dispose();
           _interstitialCache[adUnitId] = ad;
+          // #region agent log
+          AdDebugLog.log(
+            hypothesisId: 'H3',
+            location: 'ad_service.dart:onAdLoaded',
+            message: 'interstitial_loaded',
+            data: {'adUnitId': adUnitId, 'placement': placement},
+          );
+          // #endregion
           unawaited(
             AnalyticsService.instance.logAdEvent(
               event: 'loaded',
@@ -83,6 +120,21 @@ class AdService {
           _nextInterstitialLoadAfter[adUnitId] = DateTime.now().add(
             _retryDelay(error.code),
           );
+          // #region agent log
+          AdDebugLog.log(
+            hypothesisId: 'H4',
+            location: 'ad_service.dart:onAdFailedToLoad',
+            message: 'interstitial_load_failed',
+            data: {
+              'adUnitId': adUnitId,
+              'placement': placement,
+              'code': error.code,
+              'domain': error.domain,
+              'message': error.message,
+              'retryDelaySec': _retryDelay(error.code).inSeconds,
+            },
+          );
+          // #endregion
           unawaited(
             AnalyticsService.instance.logAdEvent(
               event: 'failed',
@@ -106,6 +158,49 @@ class AdService {
     );
   }
 
+  bool get hasSplashInterstitialCached =>
+      _interstitialCache.containsKey(splashInterstitialAdUnitId);
+
+  Future<void> waitForSplashInterstitial({
+    Duration timeout = const Duration(seconds: 7),
+  }) async {
+    if (!_supportsAds) return;
+
+    final waitStarted = DateTime.now();
+    final deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      if (_interstitialCache.containsKey(splashInterstitialAdUnitId)) {
+        // #region agent log
+        AdDebugLog.log(
+          hypothesisId: 'H3',
+          location: 'ad_service.dart:waitForSplashInterstitial',
+          message: 'splash_interstitial_ready',
+          data: {
+            'waitMs': DateTime.now().difference(waitStarted).inMilliseconds,
+          },
+        );
+        // #endregion
+        return;
+      }
+      await preloadInterstitial(
+        adUnitId: splashInterstitialAdUnitId,
+        placement: 'splash',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    // #region agent log
+    AdDebugLog.log(
+      hypothesisId: 'H3',
+      location: 'ad_service.dart:waitForSplashInterstitial',
+      message: 'splash_interstitial_wait_timeout',
+      data: {
+        'waitMs': DateTime.now().difference(waitStarted).inMilliseconds,
+        'loading': _loadingInterstitials.contains(splashInterstitialAdUnitId),
+      },
+    );
+    // #endregion
+  }
+
   Future<void> showOnboardingInterstitial({
     required Future<void> Function() onComplete,
   }) {
@@ -124,8 +219,43 @@ class AdService {
     );
   }
 
+  Future<void> showNaturalBreakInterstitial({
+    required String placement,
+    required Future<void> Function() onComplete,
+    int everyActions = 4,
+    Duration minInterval = const Duration(minutes: 2),
+  }) async {
+    if (!_supportsAds) {
+      await onComplete();
+      return;
+    }
+
+    final count = (_transitionCounts[placement] ?? 0) + 1;
+    _transitionCounts[placement] = count;
+    final lastShown = _lastInterstitialShownAt;
+    final blockedByInterval =
+        lastShown != null && DateTime.now().difference(lastShown) < minInterval;
+    if (count % everyActions != 0 || blockedByInterval) {
+      unawaited(
+        preloadInterstitial(
+          adUnitId: findRashiInterstitialAdUnitId,
+          placement: placement,
+        ),
+      );
+      await onComplete();
+      return;
+    }
+
+    await _showInterstitial(
+      adUnitId: findRashiInterstitialAdUnitId,
+      placement: placement,
+      onComplete: onComplete,
+    );
+  }
+
   Future<void> _showInterstitial({
     required String adUnitId,
+    String? placement,
     required Future<void> Function() onComplete,
   }) async {
     if (!_supportsAds) {
@@ -140,11 +270,23 @@ class AdService {
       await onComplete();
     }
 
-    final placement = _placementFor(adUnitId);
+    final effectivePlacement = placement ?? _placementFor(adUnitId);
     final cachedAd = _interstitialCache.remove(adUnitId);
+    // #region agent log
+    AdDebugLog.log(
+      hypothesisId: 'H3',
+      location: 'ad_service.dart:_showInterstitial',
+      message: 'interstitial_show_attempt',
+      data: {
+        'adUnitId': adUnitId,
+        'placement': effectivePlacement,
+        'hadCachedAd': cachedAd != null,
+      },
+    );
+    // #endregion
     if (cachedAd == null) {
       unawaited(
-        preloadInterstitial(adUnitId: adUnitId, placement: placement),
+        preloadInterstitial(adUnitId: adUnitId, placement: effectivePlacement),
       );
       await finishOnce();
       return;
@@ -157,9 +299,10 @@ class AdService {
             event: 'show',
             adFormat: 'interstitial',
             adUnitId: adUnitId,
-            placement: placement,
+            placement: effectivePlacement,
           ),
         );
+        _lastInterstitialShownAt = DateTime.now();
       },
       onAdImpression: (ad) {
         unawaited(
@@ -167,14 +310,17 @@ class AdService {
             event: 'impression',
             adFormat: 'interstitial',
             adUnitId: adUnitId,
-            placement: placement,
+            placement: effectivePlacement,
           ),
         );
       },
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         unawaited(
-          preloadInterstitial(adUnitId: adUnitId, placement: placement),
+          preloadInterstitial(
+            adUnitId: adUnitId,
+            placement: effectivePlacement,
+          ),
         );
         unawaited(finishOnce());
       },
@@ -185,12 +331,15 @@ class AdService {
             event: 'show_failed',
             adFormat: 'interstitial',
             adUnitId: adUnitId,
-            placement: placement,
+            placement: effectivePlacement,
             errorCode: '${error.domain}:${error.code}',
           ),
         );
         unawaited(
-          preloadInterstitial(adUnitId: adUnitId, placement: placement),
+          preloadInterstitial(
+            adUnitId: adUnitId,
+            placement: effectivePlacement,
+          ),
         );
         unawaited(finishOnce());
       },

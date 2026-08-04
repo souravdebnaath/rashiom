@@ -442,6 +442,14 @@
         <select id="countryFilter"></select>
       </label>
       <label>
+        <span>State</span>
+        <select id="stateFilter"></select>
+      </label>
+      <label>
+        <span>City</span>
+        <select id="cityFilter"></select>
+      </label>
+      <label>
         <span>Platform</span>
         <select id="platformFilter"></select>
       </label>
@@ -522,7 +530,7 @@
     <section class="note">
       <article class="card">
         <span class="badge">Data format</span>
-        <p>Click Fetch Actual to load Supabase analytics rows, or import CSV/JSON rows with these columns: date, campaign, language, country, platform, sent, delivered, impressions, opens, users, newUsers, repeatUsers, sessions, activeHour.</p>
+        <p>Click Fetch Actual to load Supabase analytics rows, or import CSV/JSON rows with these columns: date, campaign, language, country, state, city, platform, sent, delivered, impressions, opens, users, newUsers, repeatUsers, sessions, activeHour.</p>
         <p>CTR is calculated as opens divided by impressions. Open rate is opens divided by delivered. Delivery rate is delivered divided by sent.</p>
       </article>
       <article class="card">
@@ -548,7 +556,7 @@
     let liveRefreshTimer = null;
     const dashboardApi = "https://rpbioyifbsoumuwojxgp.supabase.co/functions/v1/analytics-dashboard";
 
-    const fields = ["campaign", "language", "country", "platform"];
+    const fields = ["campaign", "language", "country", "state", "city", "platform"];
     const quickRanges = [
       ["today", "Today"],
       ["yesterday", "Yesterday"],
@@ -741,12 +749,16 @@
     }
 
     function renderUserTable(data) {
-      const rowsByCountry = Object.entries(groupBy(data, "country")).map(([country, items]) => {
+      const rowsByCountry = Object.entries(groupBy(data, "country")).flatMap(([country, countryItems]) => {
+        return Object.entries(groupBy(countryItems, "state")).flatMap(([state, stateItems]) => {
+          return Object.entries(groupBy(stateItems, "city")).map(([city, items]) => {
         const total = totals(items);
         const topHour = groupSum(items, "activeHour", "sessions")[0]?.label ?? "-";
-        return [country, fmt(total.users), fmt(total.newUsers), fmt(total.repeatUsers), pct(total.repeatUsers, total.users), fmt(total.sessions), `${topHour}:00`, fmt(total.opens)];
+            return [country, state, city, fmt(total.users), fmt(total.newUsers), fmt(total.repeatUsers), pct(total.repeatUsers, total.users), fmt(total.sessions), `${topHour}:00`, fmt(total.opens)];
+          });
+        });
       });
-      table("#userTable", ["Country","Users","New","Repeat","Repeat share","Sessions","Top time","Opens"], rowsByCountry);
+      table("#userTable", ["Country","State","City","Users","New","Repeat","Repeat share","Sessions","Top time","Opens"], rowsByCountry);
     }
 
     function table(selector, headers, data) {
